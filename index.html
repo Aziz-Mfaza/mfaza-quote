@@ -767,8 +767,18 @@
                     stopReading = true;
                     return;
                 }
-
-                if (itemVal.includes('المجموع') || descLow.startsWith('المجموع') || descLow.startsWith('total') || descLow.startsWith('sub total') || descLow.startsWith('subtotal') || descLow.startsWith('vat') || descLow.includes('ضريبة') || descLow.includes('الضريبة')) return;
+if (
+    itemVal.includes('المجموع') || 
+    descLow === 'total' || 
+    descLow === 'المجموع' || 
+    descLow.startsWith('total ') && itemVal === '' || 
+    descLow.startsWith('المجموع ') && itemVal === '' || 
+    descLow.startsWith('sub total') || 
+    descLow.startsWith('subtotal') || 
+    descLow.startsWith('vat') || 
+    descLow.includes('ضريبة') || 
+    descLow.includes('الضريبة')
+) return;
 
                 const cleanNum = function(val) {
                     if (typeof val === 'number') return val;
