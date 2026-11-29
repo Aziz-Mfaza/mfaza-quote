@@ -139,8 +139,11 @@
             </div>
 
             <div class="sec-title">3. استيراد جدول الكميات (Excel)</div>
-            <div class="upload-box" onclick="document.getElementById('excelInput').click()">
-                <strong style="font-size: 13px; color: var(--accent);" id="fileStatus">اضغط لاختيار ملف الإكسل (.xlsx / .csv)</strong>
+                <div class="upload-box" onclick="document.getElementById('excelInput').click()">
+                    <strong style="font-size: 13px; color: var(--accent);" id="fileStatus">اضغط لاختيار ملف الإكسل (.xlsx / .csv)</strong>
+                    <button type="button" id="clearExcelBtn" onclick="clearExcelFile(event)" style="display: none; margin-right: 10px; background: #ef4444; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer;">✕ إلغاء</button>
+                    <input type="file" id="excelInput" accept=".xlsx, .csv" hidden>
+                </div>
                 <input type="file" id="excelInput" accept=".xlsx, .csv" hidden>
             </div>
 
@@ -256,7 +259,7 @@
             </div>
         </div>
     </div>
-    <script>
+<script>
         const OFFICIAL_LETTERHEAD = "letterhead.jpg";
 
         function setLetterhead(src) {
@@ -367,6 +370,7 @@
             }
             return files;
         }
+
         async function parseCleanXlsxDirect(buffer) {
             cleanXlsxRows = [];
             try {
@@ -435,6 +439,7 @@
             renderExtraColsUI();
             updateDocument();
         }
+
         function renderExtraColsUI() {
             const box = document.getElementById('extraColsContainer');
             if (!box) return;
@@ -481,6 +486,8 @@
             if (!fileList || fileList.length === 0) return;
             const file = fileList.item(0);
             document.getElementById('fileStatus').innerText = "تم تحميل: " + file.name;
+            const clearBtn = document.getElementById('clearExcelBtn');
+            if (clearBtn) clearBtn.style.display = 'inline-block';
             isCsvMode = file.name.toLowerCase().endsWith('.csv');
 
             const reader = new FileReader();
@@ -510,6 +517,29 @@
             };
             reader.readAsArrayBuffer(file);
         });
+
+        function clearExcelFile(event) {
+            if (event) event.stopPropagation();
+
+            document.getElementById('excelInput').value = '';
+            document.getElementById('fileStatus').innerText = 'اضغط لاختيار ملف الإكسل (.xlsx / .csv)';
+            const clearBtn = document.getElementById('clearExcelBtn');
+            if (clearBtn) clearBtn.style.display = 'none';
+
+            document.getElementById('mappingBox').style.display = 'none';
+            document.getElementById('selSheet').innerHTML = '';
+            document.getElementById('inHeaderRow').value = 1;
+
+            rowsData = [];
+            csvMatrix = [];
+            cleanXlsxRows = [];
+            currentHeaders = [];
+            extraCols = [];
+            isCsvMode = false;
+            renderExtraColsUI();
+
+            updateDocument();
+        }
 
         function getActiveMatrix() {
             return isCsvMode ? csvMatrix : cleanXlsxRows;
@@ -584,7 +614,8 @@
             renderExtraColsUI();
             updateDocument();
         }
-               function updateDocument() {
+
+        function updateDocument() {
             const subj = document.getElementById('inSubject').value;
             const loc = document.getElementById('inLocation').value;
             const cli = document.getElementById('inClient').value;
@@ -694,16 +725,33 @@
                 if (showPrice) { headHtml += '<th style="width:95px;">سعر الوحدة</th>'; activeColsCount++; }
                 if (showTotal) { headHtml += '<th style="width:115px;">الإجمالي</th>'; activeColsCount++; }
             }
+
             headHtml += '</tr>';
             boqHead.innerHTML = headHtml;
 
-            if (!rowsData.length) return;
+            const tbody = document.getElementById('boqBody');
+            tbody.innerHTML = '';
+
+            if (!rowsData.length) {
+                document.getElementById('outSubTotal').innerText = '0.00';
+                if (hasVat) {
+                    document.getElementById('summaryVatRow').style.display = 'table-row';
+                    document.getElementById('outVatLabelCell').innerHTML = (qLang === 'en') ? ('VAT (' + vatRate + '%)') : ('ضريبة القيمة المضافة (' + vatRate + '%)');
+                    document.getElementById('outVatAmount').innerText = '0.00';
+                    document.getElementById('outGrandTotalLabel').innerText = (qLang === 'en') ? 'Total After VAT' : 'الإجمالي بعد الضريبة';
+                    document.getElementById('outGrandTotal').innerText = '0.00';
+                } else {
+                    document.getElementById('summaryVatRow').style.display = 'none';
+                    document.getElementById('outGrandTotalLabel').innerText = (qLang === 'en') ? 'Grand Total' : 'الإجمالي';
+                    document.getElementById('outGrandTotal').innerText = '0.00';
+                }
+                return;
+            }
+
             const cItem = document.getElementById('mItem').value, cDesc = document.getElementById('mDesc').value;
             const cUnit = document.getElementById('mUnit').value, cQty = document.getElementById('mQty').value;
             const cPrice = document.getElementById('mPrice').value, cTotal = document.getElementById('mTotal').value;
 
-            const tbody = document.getElementById('boqBody');
-            tbody.innerHTML = '';
             let subTotal = 0, counter = 1, stopReading = false;
 
             rowsData.forEach(function(row) {
@@ -786,7 +834,7 @@
                 tbody.innerHTML += '<tr class="boq-grand-row"><td colspan="' + labelSpan + '">' + lblTotal + '</td><td>' + fmt(finalGrandTotal) + '</td></tr>';
             }
 
-                     document.getElementById('outSubTotal').innerText = fmt(subTotal);
+            document.getElementById('outSubTotal').innerText = fmt(subTotal);
             if (hasVat) {
                 const vatAmount = subTotal * (vatRate / 100);
                 document.getElementById('summaryVatRow').style.display = 'table-row';
