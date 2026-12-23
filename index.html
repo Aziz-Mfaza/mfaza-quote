@@ -259,50 +259,33 @@
             return data.d.GetContextWebInformation.FormDigestValue;
         }
 
-        async function fetchNextQuoteNumber() {
-            const badge = document.getElementById('spConnectionBadge');
-            try {
-                const apiUrl = `${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.seriesListName)}')/items?$top=50`;
-                const resp = await fetch(apiUrl, { headers: { "Accept": "application/json;odata=verbose" } });
-                if (!resp.ok) throw new Error("فشل قراءة قائمة Number Series");
+async function fetchNextQuoteNumber() {
+    const badge = document.getElementById('spConnectionBadge');
+    try {
+        const resp = await fetch('counter.json?t=' + Date.now());
+        if (!resp.ok) throw new Error("لم يتم العثور على ملف العداد");
+        const data = await resp.json();
 
-                const data = await resp.json();
-                const items = data.d.results || [];
-                let targetItem = null, detectedField = "Title";
+        const sysYear = new Date().getFullYear();
+        const nextNum = (data.year === sysYear) ? (Number(data.lastNumber) + 1) : 1;
+        const formattedRef = `MFA-QOT-${sysYear}-${String(nextNum).padStart(5, '0')}`;
 
-                for (const item of items) {
-                    for (const key of Object.keys(item)) {
-                        if (typeof item[key] === 'string' && item[key].trim().toLowerCase() === SP_CONFIG.seriesKeyword.toLowerCase()) {
-                            targetItem = item; detectedField = key; break;
-                        }
-                    }
-                    if (targetItem) break;
-                }
+        document.getElementById('inRef').value = formattedRef;
+        updateDocument();
 
-                if (!targetItem) {
-                    badge.innerText = "⚠️ لم يُعثر على صف Quotation"; badge.style.background = "#b45309"; return;
-                }
-
-                const sysYear = new Date().getFullYear();
-                const storedYear = parseInt(targetItem.Year, 10) || sysYear;
-                const storedNum = parseInt(targetItem.Current_x0020_Number !== undefined ? targetItem.Current_x0020_Number : (targetItem.CurrentNumber || 0), 10);
-                const nextNum = (storedYear === sysYear) ? (storedNum + 1) : 1;
-
-                currentSeriesState = {
-                    itemId: targetItem.Id, itemType: targetItem.__metadata.type, seriesFieldInternalName: detectedField,
-                    numFieldInternalName: (targetItem.Current_x0020_Number !== undefined) ? "Current_x0020_Number" : "CurrentNumber",
-                    nextSeqNum: nextNum, targetYear: sysYear
-                };
-
-                const formattedRef = `${SP_CONFIG.prefix}-${sysYear}-${String(nextNum).padStart(5, '0')}`;
-                document.getElementById('inRef').value = formattedRef;
-                updateDocument();
-                badge.innerText = `✓ متصل بـ MfazaEDMS (${formattedRef})`; badge.style.background = "#15803d";
-            } catch (err) {
-                console.error(err);
-                badge.innerText = "⚠️ وضع غير متصل بـ SharePoint"; badge.style.background = "#991b1b";
-            }
+        if (badge) {
+            badge.innerText = `✓ متصل وجاهز (${formattedRef})`;
+            badge.style.background = "#15803d";
         }
+    } catch (err) {
+        console.error(err);
+        if (badge) {
+            badge.innerText = "⚠️ تعذر جلب الرقم التسلسلي تلقائياً";
+            badge.style.background = "#b45309";
+        }
+    }
+}
+
 async function saveAndArchiveToSharePoint() {
     const refNo = document.getElementById('inRef').value.trim() || "AUTO-REF";
     const projName = document.getElementById('inSubject').value.trim() || "بدون اسم";
@@ -933,6 +916,7 @@ async function saveAndArchiveToSharePoint() {
 
         window.onload = function() {
             updateDocument();
+	      fetchNextQuoteNumber();
             const badge = document.getElementById('spConnectionBadge');
             if (badge) {
                 badge.innerText = "✓ جاهز للإصدار والأرشفة (Mfaza EDMS)";
