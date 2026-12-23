@@ -936,8 +936,13 @@ async function saveAndArchiveToSharePoint() {
 
         window.onload = function() {
             updateDocument();
-            fetchNextQuoteNumber();
+            const badge = document.getElementById('spConnectionBadge');
+            if (badge) {
+                badge.innerText = "✓ جاهز للإصدار والأرشفة (Mfaza EDMS)";
+                badge.style.background = "#15803d";
+            }
         };
+
     </script>
 </body>
 </html>
