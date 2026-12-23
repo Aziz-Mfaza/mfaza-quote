@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>مفازا الإنشائية - نظام إصدار عروض الأسعار</title>
+    <script src="html2pdf.bundle.min.js"></script>
     <style>
         :root { --primary: #0f172a; --accent: #1d4ed8; --success: #16a34a; --bg: #f1f5f9; --border: #cbd5e1; }
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
@@ -21,20 +22,20 @@
         .upload-box { border: 2px dashed #94a3b8; border-radius: 8px; padding: 16px; text-align: center; background: #f8fafc; cursor: pointer; }
         .upload-box:hover { border-color: var(--accent); background: #eff6ff; }
         .map-row { display: grid; grid-template-columns: 105px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
-        .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; margin-top: 10px; color: #fff; background: var(--success); }
+        .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; margin-top: 10px; color: #fff; background: var(--success); transition: 0.2s; }
         .btn:hover { background: #15803d; }
-
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-sp { background: #0284c7; }
+        .btn-sp:hover { background: #0369a1; }
+        .sp-status-box { margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 12px; display: none; line-height: 1.5; }
+        .sp-status-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+        .sp-status-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+        .sp-status-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
         .preview-area { background: #cbd5e1; padding: 25px; border-radius: 10px; overflow-y: auto; max-height: 85vh; display: flex; justify-content: center; }
-        .paper-wrapper {
-            width: 210mm; min-height: 297mm; background-color: #fff;
-            background-size: 100% auto; background-repeat: repeat-y;
-            padding: 0 14mm; box-shadow: 0 5px 15px rgba(0,0,0,0.2); color: #000;
-        }
-
+        .paper-wrapper { width: 210mm; min-height: 297mm; background-color: #fff; background-size: 100% auto; background-repeat: repeat-y; padding: 0 14mm; box-shadow: 0 5px 15px rgba(0,0,0,0.2); color: #000; }
         .master-table { width: 100%; border-collapse: collapse; }
         .header-spacer { height: 46mm; }
         .footer-spacer { height: 34mm; }
-
         .meta-block { font-size: 13.5px; font-weight: 700; line-height: 1.8; margin-bottom: 14px; }
         .intro-block { font-size: 13px; line-height: 1.65; margin-bottom: 14px; }
         .summary-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13px; }
@@ -44,7 +45,6 @@
         .exclusions-block { font-size: 11.8px; line-height: 1.7; margin-top: 10px; }
         .exclusions-block h4 { margin: 0 0 6px; font-size: 13px; text-decoration: underline; }
         .exclusions-block p { margin: 2px 0; }
-
         .boq-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; color: #0f172a; border-bottom: 2px solid #0f172a; padding-bottom: 5px; }
         .boq-table { width: 100%; border-collapse: collapse; font-size: 10.5px; background: rgba(255,255,255,0.92); table-layout: auto; }
         .boq-table th { background: #1e293b; color: #fff; padding: 6px 4px; border: 1px solid #1e293b; text-align: center; white-space: nowrap; }
@@ -53,7 +53,6 @@
         .boq-table.ltr-table td.desc-cell { text-align: left; }
         .boq-summary-row td { background: #f1f5f9; font-weight: 700; color: #000; border: 1px solid #94a3b8; padding: 8px; font-size: 13px; text-align: center !important; }
         .boq-grand-row td { background: #1e293b; color: #fff; font-weight: 700; border: 1px solid #1e293b; padding: 9px; font-size: 13px; text-align: center !important; }
-
         .fixed-letterhead { display: none; }
         @page { size: A4 portrait; margin: 0; }
         @media print {
@@ -73,12 +72,10 @@
 </head>
 <body>
     <img id="printLetterheadImg" class="fixed-letterhead" alt="">
-
     <div class="navbar">
         <h1>مفازا الإنشائية للمقاولات | نظام إصدار عروض الأسعار (EDMS)</h1>
-        <span style="font-size: 12px; background: #334155; padding: 4px 12px; border-radius: 15px;">مرتبط بـ SharePoint</span>
+        <span id="spConnectionBadge" style="font-size: 12px; background: #334155; padding: 4px 12px; border-radius: 15px;">جاري الاتصال بـ SharePoint...</span>
     </div>
-
     <div class="workspace">
         <div class="panel">
             <div class="sec-title">1. بيانات المشروع والعميل</div>
@@ -89,20 +86,20 @@
                     <option value="en">الإنجليزية (English)</option>
                 </select>
             </div>
-            <div class="form-group">
-                <label>تغيير صورة الترويسة (اختياري):</label>
-                <input type="file" id="bgInput" accept="image/*">
-            </div>
-            <div class="form-group">
-                <label>الموضوع (اسم المشروع):</label>
-                <input type="text" id="inSubject" value="" oninput="updateDocument()">
-            </div>
+            <div class="form-group"><label>تغيير صورة الترويسة (اختياري):</label><input type="file" id="bgInput" accept="image/*"></div>
+            <div class="form-group"><label>الموضوع (اسم المشروع):</label><input type="text" id="inSubject" value="" oninput="updateDocument()"></div>
             <div class="grid-2">
                 <div class="form-group"><label>الموقع:</label><input type="text" id="inLocation" value="" oninput="updateDocument()"></div>
                 <div class="form-group"><label>العميل:</label><input type="text" id="inClient" value="" oninput="updateDocument()"></div>
             </div>
             <div class="grid-2">
-                <div class="form-group"><label>الرقم المرجعي:</label><input type="text" id="inRef" value="" oninput="updateDocument()"></div>
+                <div class="form-group">
+                    <label style="display:flex; justify-content:space-between;">
+                        <span>الرقم المرجعي:</span>
+                        <a href="javascript:void(0)" onclick="fetchNextQuoteNumber()" style="color:var(--accent); text-decoration:none; font-size:11px;">↻ تحديث</a>
+                    </label>
+                    <input type="text" id="inRef" value="" oninput="updateDocument()">
+                </div>
                 <div class="form-group"><label>العملة:</label><input type="text" id="inCurrency" value="ريال سعودي" oninput="updateDocument()"></div>
             </div>
             <div class="form-group">
@@ -115,7 +112,6 @@
 6. أي تأخير في تسليم الموقع سيؤدي إلى تعديل مدة تنفيذ المشروع.
 7.أي تأخير في الدفعات سيؤثر على الجدول الزمني للمشروع</textarea>
             </div>
-
             <div class="sec-title">2. إعدادات الضريبة ولغة الجدول</div>
             <div class="grid-2">
                 <div class="form-group">
@@ -137,14 +133,12 @@
                     <option value="ar">عربي (Arabic)</option>
                 </select>
             </div>
-
-<div class="sec-title">3. استيراد جدول الكميات (Excel)</div>
-<div class="upload-box" onclick="document.getElementById('excelInput').click()">
-    <strong style="font-size: 13px; color: var(--accent);" id="fileStatus">اضغط لاختيار ملف الإكسل (.xlsx / .csv)</strong>
-    <button type="button" id="clearExcelBtn" onclick="clearExcelFile(event)" style="display: none; width: auto !important; height: auto !important; margin-right: 10px; background: #ef4444; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer;">✕ إلغاء</button>
-    <input type="file" id="excelInput" accept=".xlsx, .csv" hidden>
-</div>
-
+            <div class="sec-title">3. استيراد جدول الكميات (Excel)</div>
+            <div class="upload-box" onclick="document.getElementById('excelInput').click()">
+                <strong style="font-size: 13px; color: var(--accent);" id="fileStatus">اضغط لاختيار ملف الإكسل (.xlsx / .csv)</strong>
+                <button type="button" id="clearExcelBtn" onclick="clearExcelFile(event)" style="display: none; width: auto !important; height: auto !important; margin-right: 10px; background: #ef4444; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer;">✕ إلغاء</button>
+                <input type="file" id="excelInput" accept=".xlsx, .csv" hidden>
+            </div>
             <div id="mappingBox" style="display: none; margin-top: 12px;">
                 <div class="grid-2" style="margin-bottom: 8px;">
                     <div><label>ورقة العمل:</label><select id="selSheet" onchange="readSheet()"></select></div>
@@ -155,41 +149,22 @@
                     <button type="button" onclick="addExtraColumn()" style="background:#1d4ed8; color:#fff; border:none; border-radius:4px; padding:3px 8px; font-size:11px; cursor:pointer;">+ إضافة عمود</button>
                 </div>
                 <div style="font-size:11px; color:#64748b; margin-bottom:6px;">أزل علامة الصح (✓) لإخفاء أي عمود من الجدول:</div>
-                
-                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;">
-                    <input type="checkbox" id="chkItem" checked onchange="updateDocument()">
-                    <span>رقم البند:</span><select id="mItem" onchange="updateDocument()"></select>
-                </div>
-                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;">
-                    <input type="checkbox" id="chkDesc" checked onchange="updateDocument()">
-                    <span>البيان:</span><select id="mDesc" onchange="updateDocument()"></select>
-                </div>
-                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;">
-                    <input type="checkbox" id="chkUnit" checked onchange="updateDocument()">
-                    <span>الوحدة:</span><select id="mUnit" onchange="updateDocument()"></select>
-                </div>
-                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;">
-                    <input type="checkbox" id="chkQty" checked onchange="updateDocument()">
-                    <span>الكمية:</span><select id="mQty" onchange="updateDocument()"></select>
-                </div>
-                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;">
-                    <input type="checkbox" id="chkPrice" checked onchange="updateDocument()">
-                    <span>سعر الوحدة:</span><select id="mPrice" onchange="updateDocument()"></select>
-                </div>
-                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;">
-                    <input type="checkbox" id="chkTotal" checked onchange="updateDocument()">
-                    <span>الإجمالي:</span><select id="mTotal" onchange="updateDocument()"></select>
-                </div>
+                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;"><input type="checkbox" id="chkItem" checked onchange="updateDocument()"><span>رقم البند:</span><select id="mItem" onchange="updateDocument()"></select></div>
+                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;"><input type="checkbox" id="chkDesc" checked onchange="updateDocument()"><span>البيان:</span><select id="mDesc" onchange="updateDocument()"></select></div>
+                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;"><input type="checkbox" id="chkUnit" checked onchange="updateDocument()"><span>الوحدة:</span><select id="mUnit" onchange="updateDocument()"></select></div>
+                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;"><input type="checkbox" id="chkQty" checked onchange="updateDocument()"><span>الكمية:</span><select id="mQty" onchange="updateDocument()"></select></div>
+                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;"><input type="checkbox" id="chkPrice" checked onchange="updateDocument()"><span>سعر الوحدة:</span><select id="mPrice" onchange="updateDocument()"></select></div>
+                <div class="map-row" style="grid-template-columns: 20px 90px 1fr;"><input type="checkbox" id="chkTotal" checked onchange="updateDocument()"><span>الإجمالي:</span><select id="mTotal" onchange="updateDocument()"></select></div>
                 <div id="extraColsContainer"></div>
             </div>
-
-            <button type="button" class="btn" id="btnExport" onclick="window.print()">توليد وحفظ عرض السعر (PDF)</button>
+            <button type="button" class="btn btn-sp" id="btnSaveSharePoint" onclick="saveAndArchiveToSharePoint()">💾 حفظ وتوثيق عرض السعر في SharePoint</button>
+            <button type="button" class="btn" id="btnExport" onclick="window.print()">🖨️ طباعة / حفظ محلي (PDF)</button>
+            <div id="spStatusBox" class="sp-status-box"></div>
         </div>
         <div class="preview-area">
             <div class="paper-wrapper" id="screenPaper">
                 <table class="master-table">
                     <thead><tr><td><div class="header-spacer"></div></td></tr></thead>
-
                     <tbody>
                         <tr>
                             <td>
@@ -201,12 +176,10 @@
                                         <div><span id="lblRef">الرقم المرجعي :</span> <span id="outRef"></span></div>
                                         <div><span id="lblDate">التاريخ :</span> <span id="outDate"></span></div>
                                     </div>
-
                                     <div class="intro-block">
                                         <div><strong id="lblGreeting">السادة الأفاضل،</strong></div>
                                         <div style="margin-top: 6px;" id="outIntroText"></div>
                                     </div>
-
                                     <div style="font-weight: 700; font-size: 13.5px;" id="lblSummaryTitle">ملخص تكلفة المشروع:</div>
                                     <table class="summary-table" id="summaryTableEl">
                                         <thead>
@@ -234,13 +207,11 @@
                                             </tr>
                                         </tbody>
                                     </table>
-
                                     <div class="exclusions-block">
                                         <h4 id="lblExclTitle">الشروط:</h4>
                                         <div id="outExclusions"></div>
                                     </div>
                                 </div>
-
                                 <div id="boqContainer">
                                     <div class="boq-title" id="boqMainTitle">جدول الكميات والأسعار التفصيلي (Bill of Quantities)</div>
                                     <table class="boq-table" id="boqTable">
@@ -251,13 +222,175 @@
                             </td>
                         </tr>
                     </tbody>
-
                     <tfoot><tr><td><div class="footer-spacer"></div></td></tr></tfoot>
                 </table>
             </div>
         </div>
     </div>
 <script>
+        const SP_CONFIG = {
+            siteUrl: "https://mfaza.sharepoint.com/sites/MfazaEDMS",
+            seriesListName: "Number Series",
+            registerListName: "Quotations Register",
+            docLibName: "Quotations Documents",
+            seriesKeyword: "Quotation",
+            prefix: "MFA-QOT"
+        };
+
+        let currentSeriesState = {
+            itemId: null, itemType: null, seriesFieldInternalName: "Title",
+            numFieldInternalName: "Current_x0020_Number", nextSeqNum: 1, targetYear: new Date().getFullYear()
+        };
+        let calculatedSubTotal = 0, calculatedGrandTotal = 0;
+
+        function showSpStatus(msg, type) {
+            const box = document.getElementById('spStatusBox');
+            box.style.display = 'block';
+            box.className = 'sp-status-box ' + (type === 'ok' ? 'sp-status-ok' : (type === 'err' ? 'sp-status-err' : 'sp-status-info'));
+            box.innerHTML = msg;
+        }
+
+        async function getRequestDigest() {
+            const resp = await fetch(`${SP_CONFIG.siteUrl}/_api/contextinfo`, {
+                method: "POST", headers: { "Accept": "application/json;odata=verbose" }
+            });
+            if (!resp.ok) throw new Error("تعذر الاتصال بـ SharePoint. تأكد أن الصفحة مرفوعة داخل موقع MfazaEDMS.");
+            const data = await resp.json();
+            return data.d.GetContextWebInformation.FormDigestValue;
+        }
+
+        async function fetchNextQuoteNumber() {
+            const badge = document.getElementById('spConnectionBadge');
+            try {
+                const apiUrl = `${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.seriesListName)}')/items?$top=50`;
+                const resp = await fetch(apiUrl, { headers: { "Accept": "application/json;odata=verbose" } });
+                if (!resp.ok) throw new Error("فشل قراءة قائمة Number Series");
+
+                const data = await resp.json();
+                const items = data.d.results || [];
+                let targetItem = null, detectedField = "Title";
+
+                for (const item of items) {
+                    for (const key of Object.keys(item)) {
+                        if (typeof item[key] === 'string' && item[key].trim().toLowerCase() === SP_CONFIG.seriesKeyword.toLowerCase()) {
+                            targetItem = item; detectedField = key; break;
+                        }
+                    }
+                    if (targetItem) break;
+                }
+
+                if (!targetItem) {
+                    badge.innerText = "⚠️ لم يُعثر على صف Quotation"; badge.style.background = "#b45309"; return;
+                }
+
+                const sysYear = new Date().getFullYear();
+                const storedYear = parseInt(targetItem.Year, 10) || sysYear;
+                const storedNum = parseInt(targetItem.Current_x0020_Number !== undefined ? targetItem.Current_x0020_Number : (targetItem.CurrentNumber || 0), 10);
+                const nextNum = (storedYear === sysYear) ? (storedNum + 1) : 1;
+
+                currentSeriesState = {
+                    itemId: targetItem.Id, itemType: targetItem.__metadata.type, seriesFieldInternalName: detectedField,
+                    numFieldInternalName: (targetItem.Current_x0020_Number !== undefined) ? "Current_x0020_Number" : "CurrentNumber",
+                    nextSeqNum: nextNum, targetYear: sysYear
+                };
+
+                const formattedRef = `${SP_CONFIG.prefix}-${sysYear}-${String(nextNum).padStart(5, '0')}`;
+                document.getElementById('inRef').value = formattedRef;
+                updateDocument();
+                badge.innerText = `✓ متصل بـ MfazaEDMS (${formattedRef})`; badge.style.background = "#15803d";
+            } catch (err) {
+                console.error(err);
+                badge.innerText = "⚠️ وضع غير متصل بـ SharePoint"; badge.style.background = "#991b1b";
+            }
+        }
+        async function saveAndArchiveToSharePoint() {
+            const refNo = document.getElementById('inRef').value.trim();
+            const projName = document.getElementById('inSubject').value.trim();
+            const loc = document.getElementById('inLocation').value.trim();
+            const client = document.getElementById('inClient').value.trim();
+            const currency = document.getElementById('inCurrency').value.trim();
+            const hasVat = document.getElementById('inHasVat').value === 'yes';
+            const qDateStr = document.getElementById('outDate').innerText.trim();
+
+            if (!refNo || !projName) {
+                alert("يرجى تعبئة الرقم المرجعي والموضوع (اسم المشروع) قبل الحفظ.");
+                return;
+            }
+
+            const btn = document.getElementById('btnSaveSharePoint');
+            btn.disabled = true;
+
+            try {
+                showSpStatus("⏳ 1/4 جاري توليد ملف عرض السعر بصيغة PDF...", "info");
+                const element = document.getElementById('screenPaper');
+                const safeFileName = `${refNo} - ${projName}`.replace(/[\\/:*?"<>|]/g, '-') + ".pdf";
+                const opt = {
+                    margin: 0, filename: safeFileName, image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+                const pdfArrayBuffer = await html2pdf().set(opt).from(element).outputPdf('arraybuffer');
+
+                showSpStatus("⏳ 2/4 جاري رفع الملف إلى مكتبة Quotations Documents...", "info");
+                const digest = await getRequestDigest();
+                const uploadUrl = `${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.docLibName)}')/RootFolder/Files/add(url='${encodeURIComponent(safeFileName)}',overwrite=true)`;
+                const uploadResp = await fetch(uploadUrl, {
+                    method: "POST", headers: { "Accept": "application/json;odata=verbose", "X-RequestDigest": digest }, body: pdfArrayBuffer
+                });
+                if (!uploadResp.ok) throw new Error("فشل رفع الملف إلى مكتبة Quotations Documents.");
+                const uploadData = await uploadResp.json();
+                const fullDocUrl = window.location.origin + uploadData.d.ServerRelativeUrl;
+
+                showSpStatus("⏳ 3/4 جاري تسجيل البيانات وإرفاق الملف في Quotations Register...", "info");
+                const listMetaResp = await fetch(`${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.registerListName)}')?$select=ListItemEntityTypeFullName`, {
+                    headers: { "Accept": "application/json;odata=verbose" }
+                });
+                const listMeta = await listMetaResp.json();
+
+                const newItemPayload = {
+                    "__metadata": { "type": listMeta.d.ListItemEntityTypeFullName },
+                    "Title": refNo, "ProjectName": projName, "Location": loc, "ClientName": client,
+                    "IncludeVAT": hasVat,
+                    "TotalBeforeVAT": Number(calculatedSubTotal.toFixed(2)),
+                    "TotalAmount": Number(calculatedGrandTotal.toFixed(2)),
+                    "Currency": currency,
+                    "QuotationDate": new Date(qDateStr).toISOString(),
+                    "DocumentLink": fullDocUrl
+                };
+
+                const createResp = await fetch(`${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.registerListName)}')/items`, {
+                    method: "POST",
+                    headers: { "Accept": "application/json;odata=verbose", "Content-Type": "application/json;odata=verbose", "X-RequestDigest": digest },
+                    body: JSON.stringify(newItemPayload)
+                });
+                if (!createResp.ok) throw new Error("فشل إنشاء السجل في Quotations Register: " + await createResp.text());
+                const createdItem = await createResp.json();
+
+                const attachUrl = `${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.registerListName)}')/items(${createdItem.d.Id})/AttachmentFiles/add(FileName='${encodeURIComponent(safeFileName)}')`;
+                await fetch(attachUrl, {
+                    method: "POST", headers: { "Accept": "application/json;odata=verbose", "X-RequestDigest": digest }, body: pdfArrayBuffer
+                });
+
+                showSpStatus("⏳ 4/4 جاري تحديث العداد التسلسلي في Number Series...", "info");
+                if (currentSeriesState.itemId) {
+                    const updateSeriesPayload = { "__metadata": { "type": currentSeriesState.itemType }, "Year": currentSeriesState.targetYear };
+                    updateSeriesPayload[currentSeriesState.numFieldInternalName] = currentSeriesState.nextSeqNum;
+                    await fetch(`${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.seriesListName)}')/items(${currentSeriesState.itemId})`, {
+                        method: "POST",
+                        headers: { "Accept": "application/json;odata=verbose", "Content-Type": "application/json;odata=verbose", "X-RequestDigest": digest, "IF-MATCH": "*", "X-HTTP-Method": "MERGE" },
+                        body: JSON.stringify(updateSeriesPayload)
+                    });
+                }
+
+                showSpStatus(`✅ <strong>تم الحفظ والأرشفة بنجاح!</strong><br>• الرقم المرجعي: <b>${refNo}</b><br>• تم الحفظ في <b>Quotations Documents</b> و <b>Quotations Register</b>.<br>• <a href="${fullDocUrl}" target="_blank" style="color:#15803d; font-weight:bold;">فتح ملف الـ PDF المحفوظ ↗</a>`, "ok");
+                await fetchNextQuoteNumber();
+            } catch (err) {
+                console.error(err);
+                showSpStatus(`❌ <strong>حدث خطأ أثناء الحفظ:</strong><br>${err.message}`, "err");
+            } finally {
+                btn.disabled = false;
+            }
+        }
         const OFFICIAL_LETTERHEAD = "letterhead.jpg";
 
         function setLetterhead(src) {
@@ -275,6 +408,7 @@
             const hasVat = document.getElementById('inHasVat').value === 'yes';
             document.getElementById('vatRateBox').style.display = hasVat ? 'block' : 'none';
         }
+
         function switchQuoteLanguage() {
             const qLang = document.getElementById('inQuoteLang').value;
             const exclBox = document.getElementById('inExclusions');
@@ -323,7 +457,6 @@
             if (cell !== '' || row.length > 0) { row.push(cell.trim()); rows.push(row); }
             return rows;
         }
-
         async function unzipXlsxEntries(buffer) {
             const bytes = new Uint8Array(buffer);
             const view = new DataView(buffer);
@@ -424,7 +557,6 @@
                 }
             } catch (e) {}
         }
-
         function addExtraColumn() {
             if (!currentHeaders.length) return;
             extraCols.push({ id: Date.now(), colName: currentHeaders[0], customTitle: '' });
@@ -445,10 +577,7 @@
             extraCols.forEach(function(ec) {
                 const div = document.createElement('div');
                 div.className = 'map-row';
-                div.style.gridTemplateColumns = '20px 1fr 1fr';
-                div.style.background = '#f8fafc';
-                div.style.padding = '4px';
-                div.style.borderRadius = '4px';
+                div.style.cssText = 'grid-template-columns: 20px 1fr 1fr; background: #f8fafc; padding: 4px; border-radius: 4px;';
 
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
@@ -518,30 +647,19 @@
 
         function clearExcelFile(event) {
             if (event) event.stopPropagation();
-
             document.getElementById('excelInput').value = '';
             document.getElementById('fileStatus').innerText = 'اضغط لاختيار ملف الإكسل (.xlsx / .csv)';
             const clearBtn = document.getElementById('clearExcelBtn');
             if (clearBtn) clearBtn.style.display = 'none';
-
             document.getElementById('mappingBox').style.display = 'none';
             document.getElementById('selSheet').innerHTML = '';
             document.getElementById('inHeaderRow').value = 1;
-
-            rowsData = [];
-            csvMatrix = [];
-            cleanXlsxRows = [];
-            currentHeaders = [];
-            extraCols = [];
-            isCsvMode = false;
+            rowsData = []; csvMatrix = []; cleanXlsxRows = []; currentHeaders = []; extraCols = []; isCsvMode = false;
             renderExtraColsUI();
-
             updateDocument();
         }
 
-        function getActiveMatrix() {
-            return isCsvMode ? csvMatrix : cleanXlsxRows;
-        }
+        function getActiveMatrix() { return isCsvMode ? csvMatrix : cleanXlsxRows; }
 
         function autoDetectHeaderRow() {
             const matrix = getActiveMatrix();
@@ -595,13 +713,11 @@
                 let match = 0, exactFound = false;
                 headers.forEach(function(h, idx) {
                     const opt = document.createElement('option');
-                    opt.value = h;
-                    opt.text = h;
+                    opt.value = h; opt.text = h;
                     sel.appendChild(opt);
                     const hLow = h.toLowerCase().replace(/\s+/g, ' ').trim();
                     if (r.exact && r.exact.some(function(ex) { return hLow === ex || hLow.startsWith(ex + ' '); })) {
-                        match = r.opt ? idx + 1 : idx;
-                        exactFound = true;
+                        match = r.opt ? idx + 1 : idx; exactFound = true;
                     } else if (!exactFound && r.keys.some(function(k) { return hLow.includes(k); })) {
                         match = r.opt ? idx + 1 : idx;
                     }
@@ -612,7 +728,6 @@
             renderExtraColsUI();
             updateDocument();
         }
-
         function updateDocument() {
             const subj = document.getElementById('inSubject').value;
             const loc = document.getElementById('inLocation').value;
@@ -685,7 +800,6 @@
                     return line.trim() ? '<p>' + line + '</p>' : '';
                 }).join('');
             }
-
             const showItem  = document.getElementById('chkItem') ? document.getElementById('chkItem').checked : true;
             const showDesc  = document.getElementById('chkDesc') ? document.getElementById('chkDesc').checked : true;
             const showUnit  = document.getElementById('chkUnit') ? document.getElementById('chkUnit').checked : true;
@@ -731,6 +845,8 @@
             tbody.innerHTML = '';
 
             if (!rowsData.length) {
+                calculatedSubTotal = 0;
+                calculatedGrandTotal = 0;
                 document.getElementById('outSubTotal').innerText = '0.00';
                 if (hasVat) {
                     document.getElementById('summaryVatRow').style.display = 'table-row';
@@ -745,7 +861,6 @@
                 }
                 return;
             }
-
             const cItem = document.getElementById('mItem').value, cDesc = document.getElementById('mDesc').value;
             const cUnit = document.getElementById('mUnit').value, cQty = document.getElementById('mQty').value;
             const cPrice = document.getElementById('mPrice').value, cTotal = document.getElementById('mTotal').value;
@@ -767,18 +882,18 @@
                     stopReading = true;
                     return;
                 }
-if (
-    itemVal.includes('المجموع') || 
-    descLow === 'total' || 
-    descLow === 'المجموع' || 
-    descLow.startsWith('total ') && itemVal === '' || 
-    descLow.startsWith('المجموع ') && itemVal === '' || 
-    descLow.startsWith('sub total') || 
-    descLow.startsWith('subtotal') || 
-    descLow.startsWith('vat') || 
-    descLow.includes('ضريبة') || 
-    descLow.includes('الضريبة')
-) return;
+                if (
+                    itemVal.includes('المجموع') || 
+                    descLow === 'total' || 
+                    descLow === 'المجموع' || 
+                    descLow.startsWith('total ') && itemVal === '' || 
+                    descLow.startsWith('المجموع ') && itemVal === '' || 
+                    descLow.startsWith('sub total') || 
+                    descLow.startsWith('subtotal') || 
+                    descLow.startsWith('vat') || 
+                    descLow.includes('ضريبة') || 
+                    descLow.includes('الضريبة')
+                ) return;
 
                 const cleanNum = function(val) {
                     if (typeof val === 'number') return val;
@@ -842,6 +957,9 @@ if (
                 tbody.innerHTML += '<tr class="boq-grand-row"><td colspan="' + labelSpan + '">' + lblTotal + '</td><td>' + fmt(finalGrandTotal) + '</td></tr>';
             }
 
+            calculatedSubTotal = subTotal;
+            calculatedGrandTotal = finalGrandTotal;
+
             document.getElementById('outSubTotal').innerText = fmt(subTotal);
             if (hasVat) {
                 const vatAmount = subTotal * (vatRate / 100);
@@ -857,7 +975,10 @@ if (
             }
         }
 
-        window.onload = updateDocument;
+        window.onload = function() {
+            updateDocument();
+            fetchNextQuoteNumber();
+        };
     </script>
 </body>
 </html>
