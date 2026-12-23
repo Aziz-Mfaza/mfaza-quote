@@ -304,7 +304,7 @@
             }
         }
 async function saveAndArchiveToSharePoint() {
-    const refNo = document.getElementById('inRef').value.trim() || "MFA-QOT-2026-00001";
+    const refNo = document.getElementById('inRef').value.trim() || "AUTO-REF";
     const projName = document.getElementById('inSubject').value.trim() || "بدون اسم";
     const client = document.getElementById('inClient').value.trim() || "غير محدد";
     const loc = document.getElementById('inLocation').value.trim() || "غير محدد";
@@ -319,10 +319,7 @@ async function saveAndArchiveToSharePoint() {
     try {
         showSpStatus("⏳ جاري تجهيز ملف الـ PDF بالبيانات...", "info");
         
-        // تنظيف النصوص من الرموز الممنوعة في أسماء الملفات
         const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
-        
-        // صيغة الاسم المنظمة ليقرأها Power Automate تلقائياً
         const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}.pdf`;
 
         const element = document.getElementById('screenPaper');
@@ -336,9 +333,8 @@ async function saveAndArchiveToSharePoint() {
 
         await html2pdf().set(opt).from(element).save();
 
-        showSpStatus(`✅ <strong>تم تنزيل الملف بنجاح!</strong><br>الآن ارفع الملف <b>${structuredFileName}</b> في نافذة SharePoint التي ستفتح، وسيتم تسجيله وأرشفته تلقائياً.`, "ok");
+        showSpStatus(`✅ <strong>تم تنزيل الملف بنجاح!</strong><br>الآن اسحب الملف <b>${structuredFileName}</b> وأفلته في مكتبة SharePoint التي فتحت لك ليتم تسجيله وتوليد رقمه التسلسلي تلقائياً.`, "ok");
         
-        // فتح مكتبة Quotations Documents في تبويب جديد للرفع المباشر
         setTimeout(() => {
             window.open("https://sharepoint.com", "_blank");
         }, 1200);
@@ -349,6 +345,7 @@ async function saveAndArchiveToSharePoint() {
         btn.disabled = false;
     }
 }
+
 
         const OFFICIAL_LETTERHEAD = "letterhead.jpg";
 
