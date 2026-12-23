@@ -294,7 +294,7 @@ async function fetchNextQuoteNumber() {
     }
 }
 
-async function saveAndArchiveToSharePoint() {
+function saveAndArchiveToSharePoint() {
     const refNo = document.getElementById('inRef').value.trim() || "AUTO";
     const projName = document.getElementById('inSubject').value.trim() || "بدون اسم";
     const client = document.getElementById('inClient').value.trim() || "غير محدد";
@@ -307,25 +307,20 @@ async function saveAndArchiveToSharePoint() {
     const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
     const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}`;
 
-    // 1. تغيير عنوان الصفحة مؤقتاً ليأخذه المتصفح كاسم افتراضي لملف الـ PDF تلقائياً!
+    // تغيير عنوان الصفحة مؤقتاً ليحفظ المتصفح ملف الـ PDF بالاسم المشفّر تلقائياً
     const originalTitle = document.title;
     document.title = structuredFileName;
 
-    // 2. نسخ الاسم إلى الحافظة احتياطياً
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText(structuredFileName).catch(() => {});
-    }
+    showSpStatus(`✅ <strong>جاري فتح نافذة الحفظ بالتنسيق الأصلي...</strong><br>اختر <b>Save as PDF</b> ثم ارفع الملف في مكتبة SharePoint التي ستفتح لك.`, "ok");
 
-    showSpStatus(`✅ <strong>تم تجهيز العرض بالتنسيق الاحترافي!</strong><br>اختر <b>Save as PDF</b> في نافذة الطباعة (الاسم جاهز تلقائياً)، ثم ارفعه في مكتبة SharePoint التي ستفتح لك.`, "ok");
+    // استدعاء الطباعة الأصلية المنسّقة تماماً مثل زر الحفظ المحلي
+    window.print();
 
-    // 3. فتح نافذة الطباعة بتنسيق A4 الكامل
+    // إعادة عنوان الصفحة الأصلي وفتح مكتبة SharePoint للرفع
     setTimeout(() => {
-        window.print();
         document.title = originalTitle;
-        
-        // فتح مكتبة Quotations Documents في تبويب جديد
         window.open("https://mfaza.sharepoint.com/sites/MfazaEDMS/Lists/Quotations%20Register/AllItems.aspx", "_blank");
-    }, 500);
+    }, 1000);
 }
 
 
