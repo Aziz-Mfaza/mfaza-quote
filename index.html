@@ -96,7 +96,7 @@
                 <div class="form-group">
                     <label style="display:flex; justify-content:space-between;">
                         <span>الرقم المرجعي:</span>
-                        <a href="javascript:void(0)" onclick="fetchNextQuoteNumber()" style="color:var(--accent); text-decoration:none; font-size:11px;">↻ تحديث</a>
+                        <button type="button" onclick="openSharePointSeries()" style="padding: 8px 10px; background: #0f172a; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;" title="فتح قائمة الأرقام التسلسلية في SharePoint">↻ فحص الرقم</button>
                     </label>
                     <input type="text" id="inRef" value="" oninput="updateDocument()">
                 </div>
@@ -228,6 +228,14 @@
         </div>
     </div>
 <script>
+function openSharePointSeries() {
+    window.open(
+        "https://sharepoint.com",
+        "NumberSeriesWindow",
+        "width=750,height=450,scrollbars=yes,resizable=yes"
+    );
+}
+
         const SP_CONFIG = {
             siteUrl: "https://mfaza.sharepoint.com/sites/MfazaEDMS",
             seriesListName: "Number Series",
@@ -916,7 +924,10 @@ async function saveAndArchiveToSharePoint() {
 
         window.onload = function() {
             updateDocument();
-	      fetchNextQuoteNumber();
+            const refInput = document.getElementById('inRef');
+            if (refInput && !refInput.value.trim()) {
+                refInput.value = "AUTO";
+            }
             const badge = document.getElementById('spConnectionBadge');
             if (badge) {
                 badge.innerText = "✓ جاهز للإصدار والأرشفة (Mfaza EDMS)";
