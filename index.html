@@ -295,7 +295,7 @@ async function fetchNextQuoteNumber() {
 }
 
 async function saveAndArchiveToSharePoint() {
-    const refNo = document.getElementById('inRef').value.trim() || "AUTO-REF";
+    const refNo = document.getElementById('inRef').value.trim() || "AUTO";
     const projName = document.getElementById('inSubject').value.trim() || "بدون اسم";
     const client = document.getElementById('inClient').value.trim() || "غير محدد";
     const loc = document.getElementById('inLocation').value.trim() || "غير محدد";
@@ -308,26 +308,38 @@ async function saveAndArchiveToSharePoint() {
     btn.disabled = true;
 
     try {
-        showSpStatus("⏳ جاري تجهيز ملف الـ PDF بالبيانات...", "info");
+        showSpStatus("⏳ جاري تجهيز ملف الـ PDF بالتنسيق الكامل...", "info");
         
         const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
         const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}.pdf`;
 
         const element = document.getElementById('screenPaper');
+        
+        // تثبيت العرض ليطابق مقاس ورقة A4 تماماً أثناء التوليد
+        const originalWidth = element.style.width;
+        const originalMaxWidth = element.style.maxWidth;
+        element.style.width = '210mm';
+        element.style.maxWidth = '210mm';
+
         const opt = {
-            margin: 0,
-            filename: structuredFileName,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, logging: false },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            margin:,
+            filename:     structuredFileName,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true, scrollY: 0, windowWidth: 794 },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak:    { mode: ['avoid-all', 'css', 'legacy'], avoid: ['tr', '.summary-box', '.exclusions-box'] }
         };
 
         await html2pdf().set(opt).from(element).save();
 
-        showSpStatus(`✅ <strong>تم تنزيل الملف بنجاح!</strong><br>الآن اسحب الملف <b>${structuredFileName}</b> وأفلته في مكتبة SharePoint التي فتحت لك ليتم تسجيله وتوليد رقمه التسلسلي تلقائياً.`, "ok");
+        // إعادة العرض الأصلي للشاشة بعد الانتهاء
+        element.style.width = originalWidth;
+        element.style.maxWidth = originalMaxWidth;
+
+        showSpStatus(`✅ <strong>تم تنزيل الملف بنجاح!</strong><br>الآن ارفع الملف <b>${structuredFileName}</b> في مكتبة SharePoint التي فتحت لك.`, "ok");
         
         setTimeout(() => {
-            window.open("https://mfaza.sharepoint.com/sites/MfazaEDMS/Lists/Quotations%20Register/AllItems.aspx", "_blank");
+            window.open("https://sharepoint.com", "_blank");
         }, 1200);
 
     } catch (err) {
@@ -336,6 +348,7 @@ async function saveAndArchiveToSharePoint() {
         btn.disabled = false;
     }
 }
+
 
 
         const OFFICIAL_LETTERHEAD = "letterhead.jpg";
