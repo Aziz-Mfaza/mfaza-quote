@@ -303,94 +303,53 @@
                 badge.innerText = "⚠️ وضع غير متصل بـ SharePoint"; badge.style.background = "#991b1b";
             }
         }
-        async function saveAndArchiveToSharePoint() {
-            const refNo = document.getElementById('inRef').value.trim();
-            const projName = document.getElementById('inSubject').value.trim();
-            const loc = document.getElementById('inLocation').value.trim();
-            const client = document.getElementById('inClient').value.trim();
-            const currency = document.getElementById('inCurrency').value.trim();
-            const hasVat = document.getElementById('inHasVat').value === 'yes';
-            const qDateStr = document.getElementById('outDate').innerText.trim();
+async function saveAndArchiveToSharePoint() {
+    const refNo = document.getElementById('inRef').value.trim() || "MFA-QOT-2026-00001";
+    const projName = document.getElementById('inSubject').value.trim() || "بدون اسم";
+    const client = document.getElementById('inClient').value.trim() || "غير محدد";
+    const loc = document.getElementById('inLocation').value.trim() || "غير محدد";
+    const currency = document.getElementById('inCurrency').value.trim() || "SAR";
+    const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
+    const subTotal = calculatedSubTotal.toFixed(2);
+    const grandTotal = calculatedGrandTotal.toFixed(2);
 
-            if (!refNo || !projName) {
-                alert("يرجى تعبئة الرقم المرجعي والموضوع (اسم المشروع) قبل الحفظ.");
-                return;
-            }
+    const btn = document.getElementById('btnSaveSharePoint');
+    btn.disabled = true;
 
-            const btn = document.getElementById('btnSaveSharePoint');
-            btn.disabled = true;
+    try {
+        showSpStatus("⏳ جاري تجهيز ملف الـ PDF بالبيانات...", "info");
+        
+        // تنظيف النصوص من الرموز الممنوعة في أسماء الملفات
+        const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
+        
+        // صيغة الاسم المنظمة ليقرأها Power Automate تلقائياً
+        const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}.pdf`;
 
-            try {
-                showSpStatus("⏳ 1/4 جاري توليد ملف عرض السعر بصيغة PDF...", "info");
-                const element = document.getElementById('screenPaper');
-                const safeFileName = `${refNo} - ${projName}`.replace(/[\\/:*?"<>|]/g, '-') + ".pdf";
-                const opt = {
-                    margin: 0, filename: safeFileName, image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true, logging: false },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                };
-                const pdfArrayBuffer = await html2pdf().set(opt).from(element).outputPdf('arraybuffer');
+        const element = document.getElementById('screenPaper');
+        const opt = {
+            margin: 0,
+            filename: structuredFileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
 
-                showSpStatus("⏳ 2/4 جاري رفع الملف إلى مكتبة Quotations Documents...", "info");
-                const digest = await getRequestDigest();
-                const uploadUrl = `${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.docLibName)}')/RootFolder/Files/add(url='${encodeURIComponent(safeFileName)}',overwrite=true)`;
-                const uploadResp = await fetch(uploadUrl, {
-                    method: "POST", headers: { "Accept": "application/json;odata=verbose", "X-RequestDigest": digest }, body: pdfArrayBuffer
-                });
-                if (!uploadResp.ok) throw new Error("فشل رفع الملف إلى مكتبة Quotations Documents.");
-                const uploadData = await uploadResp.json();
-                const fullDocUrl = window.location.origin + uploadData.d.ServerRelativeUrl;
+        await html2pdf().set(opt).from(element).save();
 
-                showSpStatus("⏳ 3/4 جاري تسجيل البيانات وإرفاق الملف في Quotations Register...", "info");
-                const listMetaResp = await fetch(`${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.registerListName)}')?$select=ListItemEntityTypeFullName`, {
-                    headers: { "Accept": "application/json;odata=verbose" }
-                });
-                const listMeta = await listMetaResp.json();
+        showSpStatus(`✅ <strong>تم تنزيل الملف بنجاح!</strong><br>الآن ارفع الملف <b>${structuredFileName}</b> في نافذة SharePoint التي ستفتح، وسيتم تسجيله وأرشفته تلقائياً.`, "ok");
+        
+        // فتح مكتبة Quotations Documents في تبويب جديد للرفع المباشر
+        setTimeout(() => {
+            window.open("https://sharepoint.com", "_blank");
+        }, 1200);
 
-                const newItemPayload = {
-                    "__metadata": { "type": listMeta.d.ListItemEntityTypeFullName },
-                    "Title": refNo, "ProjectName": projName, "Location": loc, "ClientName": client,
-                    "IncludeVAT": hasVat,
-                    "TotalBeforeVAT": Number(calculatedSubTotal.toFixed(2)),
-                    "TotalAmount": Number(calculatedGrandTotal.toFixed(2)),
-                    "Currency": currency,
-                    "QuotationDate": new Date(qDateStr).toISOString(),
-                    "DocumentLink": fullDocUrl
-                };
+    } catch (err) {
+        showSpStatus("❌ حدث خطأ أثناء توليد الـ PDF: " + err.message, "err");
+    } finally {
+        btn.disabled = false;
+    }
+}
 
-                const createResp = await fetch(`${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.registerListName)}')/items`, {
-                    method: "POST",
-                    headers: { "Accept": "application/json;odata=verbose", "Content-Type": "application/json;odata=verbose", "X-RequestDigest": digest },
-                    body: JSON.stringify(newItemPayload)
-                });
-                if (!createResp.ok) throw new Error("فشل إنشاء السجل في Quotations Register: " + await createResp.text());
-                const createdItem = await createResp.json();
-
-                const attachUrl = `${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.registerListName)}')/items(${createdItem.d.Id})/AttachmentFiles/add(FileName='${encodeURIComponent(safeFileName)}')`;
-                await fetch(attachUrl, {
-                    method: "POST", headers: { "Accept": "application/json;odata=verbose", "X-RequestDigest": digest }, body: pdfArrayBuffer
-                });
-
-                showSpStatus("⏳ 4/4 جاري تحديث العداد التسلسلي في Number Series...", "info");
-                if (currentSeriesState.itemId) {
-                    const updateSeriesPayload = { "__metadata": { "type": currentSeriesState.itemType }, "Year": currentSeriesState.targetYear };
-                    updateSeriesPayload[currentSeriesState.numFieldInternalName] = currentSeriesState.nextSeqNum;
-                    await fetch(`${SP_CONFIG.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP_CONFIG.seriesListName)}')/items(${currentSeriesState.itemId})`, {
-                        method: "POST",
-                        headers: { "Accept": "application/json;odata=verbose", "Content-Type": "application/json;odata=verbose", "X-RequestDigest": digest, "IF-MATCH": "*", "X-HTTP-Method": "MERGE" },
-                        body: JSON.stringify(updateSeriesPayload)
-                    });
-                }
-
-                showSpStatus(`✅ <strong>تم الحفظ والأرشفة بنجاح!</strong><br>• الرقم المرجعي: <b>${refNo}</b><br>• تم الحفظ في <b>Quotations Documents</b> و <b>Quotations Register</b>.<br>• <a href="${fullDocUrl}" target="_blank" style="color:#15803d; font-weight:bold;">فتح ملف الـ PDF المحفوظ ↗</a>`, "ok");
-                await fetchNextQuoteNumber();
-            } catch (err) {
-                console.error(err);
-                showSpStatus(`❌ <strong>حدث خطأ أثناء الحفظ:</strong><br>${err.message}`, "err");
-            } finally {
-                btn.disabled = false;
-            }
-        }
         const OFFICIAL_LETTERHEAD = "letterhead.jpg";
 
         function setLetterhead(src) {
