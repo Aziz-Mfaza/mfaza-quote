@@ -299,14 +299,14 @@ const refNo = document.getElementById('inRef').value.trim() || "AUTO";
 const projName = document.getElementById('inSubject').value.trim() || "مشروع";
 const client = document.getElementById('inClient').value.trim() || "عميل";
 const loc = document.getElementById('inLocation').value.trim() || "الموقع";
-const currency = document.getElementById('inCurrency').value.trim() || "SAR";
-const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
 const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
 const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
+const currency = document.getElementById('inCurrency').value.trim() || "SAR";
+const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
 
+const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
+const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}`;
 
-    const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
-    const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}`;
 
     // تغيير عنوان الصفحة مؤقتاً ليحفظ المتصفح ملف الـ PDF بالاسم المشفّر تلقائياً
     const originalTitle = document.title;
