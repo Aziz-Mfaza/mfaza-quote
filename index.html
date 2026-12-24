@@ -295,14 +295,15 @@ async function fetchNextQuoteNumber() {
 }
 
 function saveAndArchiveToSharePoint() {
-    const refNo = document.getElementById('inRef').value.trim() || "AUTO";
-    const projName = document.getElementById('inSubject').value.trim() || "بدون اسم";
-    const client = document.getElementById('inClient').value.trim() || "غير محدد";
-    const loc = document.getElementById('inLocation').value.trim() || "غير محدد";
-    const currency = document.getElementById('inCurrency').value.trim() || "SAR";
-    const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
-    const subTotal = calculatedSubTotal.toFixed(2);
-    const grandTotal = calculatedGrandTotal.toFixed(2);
+const refNo = document.getElementById('inRef').value.trim() || "AUTO";
+const projName = document.getElementById('inSubject').value.trim() || "مشروع";
+const client = document.getElementById('inClient').value.trim() || "عميل";
+const loc = document.getElementById('inLocation').value.trim() || "الموقع";
+const currency = document.getElementById('inCurrency').value.trim() || "SAR";
+const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
+const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
+const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
+
 
     const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
     const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}`;
