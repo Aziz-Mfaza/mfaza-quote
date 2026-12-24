@@ -295,28 +295,36 @@ async function fetchNextQuoteNumber() {
 }
 
 function saveAndArchiveToSharePoint() {
-const refNo = document.getElementById('inRef').value.trim() || "AUTO";
-const projName = document.getElementById('inSubject').value.trim() || "مشروع";
-const client = document.getElementById('inClient').value.trim() || "عميل";
-const loc = document.getElementById('inLocation').value.trim() || "الموقع";
-const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
-const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
-const currency = document.getElementById('inCurrency').value.trim() || "SAR";
-const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
+    const refNo = document.getElementById('inRef').value.trim() || "AUTO";
+    const projName = document.getElementById('inSubject').value.trim() || "مشروع";
+    const client = document.getElementById('inClient').value.trim() || "عميل";
+    const loc = document.getElementById('inLocation').value.trim() || "الموقع";
+    const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
+    const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
+    const currency = document.getElementById('inCurrency').value.trim() || "SAR";
+    const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
 
-const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
-const structuredFileName = `${clean(refNo)}_${clean(projName)}_${clean(client)}_${clean(loc)}_${subTotal}_${grandTotal}_${clean(currency)}_${hasVat}`;
+    const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
+    
+    // بناء الاسم من 8 أجزاء مفصولة بـ _ بوضوح تام
+    const parts = [
+        clean(refNo),
+        clean(projName),
+        clean(client),
+        clean(loc),
+        subTotal,
+        grandTotal,
+        clean(currency),
+        hasVat
+    ];
+    const structuredFileName = parts.join('_');
 
-
-    // تغيير عنوان الصفحة مؤقتاً ليحفظ المتصفح ملف الـ PDF بالاسم المشفّر تلقائياً
     const originalTitle = document.title;
     document.title = structuredFileName;
 
-    showSpStatus(`✅ <strong>جاري فتح نافذة الحفظ بالتنسيق الأصلي...</strong><br>اختر <b>Save as PDF</b> ثم ارفع الملف في مكتبة SharePoint التي ستفتح لك.`, "ok");
+    showSpStatus(`✅ <strong>اسم الملف الجاهز:</strong><br><code dir="ltr">${structuredFileName}.pdf</code><br>اختر <b>Save as PDF</b> ثم ارفعه في مكتبة SharePoint.`, "ok");
 
-    // استدعاء الطباعة الأصلية المنسّقة تماماً مثل زر الحفظ المحلي
     window.print();
-
     // إعادة عنوان الصفحة الأصلي وفتح مكتبة SharePoint للرفع
     setTimeout(() => {
         document.title = originalTitle;
