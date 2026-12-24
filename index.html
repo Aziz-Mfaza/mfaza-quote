@@ -296,22 +296,25 @@ async function fetchNextQuoteNumber() {
 
 function saveAndArchiveToSharePoint() {
     const refNo = document.getElementById('inRef').value.trim() || "AUTO";
+    // اختصار AUTO إلى A لتوفير مساحة كبيرة لاسم المشروع والعميل
+    const shortRef = refNo === "AUTO" ? "A" : refNo;
+    
     const projName = document.getElementById('inSubject').value.trim() || "مشروع";
     const client = document.getElementById('inClient').value.trim() || "عميل";
     const loc = document.getElementById('inLocation').value.trim() || "الموقع";
-    const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
-    const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
     
-    // اختصار العملة والضريبة لحروف قصيرة لضمان عدم قصّ الاسم أبداً
+    // إزالة الفواصل العشرية .00 لتوفير 6 أحرف إضافية
+    const subTotal = Math.round(typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0);
+    const grandTotal = Math.round(typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0);
+    
     const rawCurr = document.getElementById('inCurrency').value.trim();
-    const currency = rawCurr.includes('ريال') || rawCurr === 'SAR' ? 'SAR' : (rawCurr.substring(0, 6) || 'SAR');
+    const currency = rawCurr.includes('ريال') || rawCurr === 'SAR' ? 'SAR' : (rawCurr.substring(0, 4) || 'SAR');
     const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Y" : "N";
 
-    const clean = str => str.replace(/[\\/:*?"<>|=]/g, '-').trim().substring(0, 25);
+    const clean = str => str.replace(/[\\/:*?"<>|=]/g, '').trim().substring(0, 15);
     
-    // الترتيب الجديد: الرقم==الضريبة==العملة==قبل الضريبة==الإجمالي==المشروع==العميل==الموقع
     const structuredFileName = [
-        clean(refNo),
+        shortRef,
         hasVat,
         currency,
         subTotal,
@@ -324,7 +327,7 @@ function saveAndArchiveToSharePoint() {
     const originalTitle = document.title;
     document.title = structuredFileName;
 
-    showSpStatus(`✅ <strong>تم تجهيز العرض:</strong><br>اختر <b>Save as PDF</b> ثم ارفع الملف إلى مكتبة SharePoint.`, "ok");
+    showSpStatus(`✅ <strong>جاهز للحفظ:</strong> اختر <b>Save as PDF</b> ثم ارفع الملف إلى SharePoint.`, "ok");
 
     window.print();
 
