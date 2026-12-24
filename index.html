@@ -306,7 +306,6 @@ function saveAndArchiveToSharePoint() {
 
     const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
     
-    // بناء الاسم من 8 أجزاء مفصولة بـ _ بوضوح تام
     const parts = [
         clean(refNo),
         clean(projName),
@@ -325,11 +324,12 @@ function saveAndArchiveToSharePoint() {
     showSpStatus(`✅ <strong>اسم الملف الجاهز:</strong><br><code dir="ltr">${structuredFileName}.pdf</code><br>اختر <b>Save as PDF</b> ثم ارفعه في مكتبة SharePoint.`, "ok");
 
     window.print();
-    // إعادة عنوان الصفحة الأصلي وفتح مكتبة SharePoint للرفع
+
     setTimeout(() => {
         document.title = originalTitle;
         window.open("https://mfaza.sharepoint.com/sites/MfazaEDMS/Quotations%20Documents/Forms/AllItems.aspx", "_blank");
     }, 1000);
+}
 }
 
 
