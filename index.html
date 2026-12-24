@@ -304,9 +304,11 @@ function saveAndArchiveToSharePoint() {
     const currency = document.getElementById('inCurrency').value.trim() || "SAR";
     const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
 
-    const clean = str => str.replace(/[\\/:*?"<>|_]/g, '-').trim();
+    // تنظيف النصوص من أي شرطتين مزدوجتين أو رموز ممنوعة
+    const clean = str => str.replace(/[\\/:*?"<>|]/g, '').replace(/--+/g, '-').trim();
     
-    const parts = [
+    // استخدام شرطتين (--) كفاصل آمن لا يغيره المتصفح أبداً
+    const structuredFileName = [
         clean(refNo),
         clean(projName),
         clean(client),
@@ -315,22 +317,20 @@ function saveAndArchiveToSharePoint() {
         grandTotal,
         clean(currency),
         hasVat
-    ];
-    const structuredFileName = parts.join('_');
+    ].join('--');
 
     const originalTitle = document.title;
     document.title = structuredFileName;
 
-    showSpStatus(`✅ <strong>اسم الملف الجاهز:</strong><br><code dir="ltr">${structuredFileName}.pdf</code><br>اختر <b>Save as PDF</b> ثم ارفعه في مكتبة SharePoint.`, "ok");
+    showSpStatus(`✅ <strong>تم تجهيز العرض:</strong><br>اختر <b>Save as PDF</b> ثم ارفع الملف إلى مكتبة SharePoint.`, "ok");
 
     window.print();
 
     setTimeout(() => {
         document.title = originalTitle;
-        window.open("https://mfaza.sharepoint.com/sites/MfazaEDMS/Quotations%20Documents/Forms/AllItems.aspx", "_blank");
+        window.open("https:" + "https://mfaza.sharepoint.com/sites/MfazaEDMS/Quotations%20Documents/Forms/AllItems.aspx", "_blank");
     }, 1000);
 }
-
 
         const OFFICIAL_LETTERHEAD = "letterhead.jpg";
 
