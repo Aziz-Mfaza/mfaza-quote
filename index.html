@@ -301,23 +301,26 @@ function saveAndArchiveToSharePoint() {
     const loc = document.getElementById('inLocation').value.trim() || "الموقع";
     const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
     const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
-    const currency = document.getElementById('inCurrency').value.trim() || "SAR";
-    const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Yes" : "No";
-
-    // تنظيف النصوص من أي شرطتين مزدوجتين أو رموز ممنوعة
-    const clean = str => str.replace(/[\\/:*?"<>|]/g, '').replace(/--+/g, '-').trim();
     
-    // استخدام شرطتين (--) كفاصل آمن لا يغيره المتصفح أبداً
+    // اختصار العملة والضريبة لحروف قصيرة لضمان عدم قصّ الاسم أبداً
+    const rawCurr = document.getElementById('inCurrency').value.trim();
+    const currency = rawCurr.includes('ريال') || rawCurr === 'SAR' ? 'SAR' : (rawCurr.substring(0, 6) || 'SAR');
+    const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Y" : "N";
+
+    const clean = str => str.replace(/[\\/:*?"<>|=]/g, '-').trim().substring(0, 25);
+    
+    // الترتيب الجديد: الرقم==الضريبة==العملة==قبل الضريبة==الإجمالي==المشروع==العميل==الموقع
     const structuredFileName = [
         clean(refNo),
-        clean(projName),
-        clean(client),
-        clean(loc),
+        hasVat,
+        currency,
         subTotal,
         grandTotal,
-        clean(currency),
-        hasVat
+        clean(projName),
+        clean(client),
+        clean(loc)
     ].join('==');
+
     const originalTitle = document.title;
     document.title = structuredFileName;
 
