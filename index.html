@@ -296,25 +296,20 @@ async function fetchNextQuoteNumber() {
 
 function saveAndArchiveToSharePoint() {
     const refNo = document.getElementById('inRef').value.trim() || "AUTO";
-    // اختصار AUTO إلى A لتوفير مساحة كبيرة لاسم المشروع والعميل
-    const shortRef = refNo === "AUTO" ? "A" : refNo;
-    
     const projName = document.getElementById('inSubject').value.trim() || "مشروع";
     const client = document.getElementById('inClient').value.trim() || "عميل";
     const loc = document.getElementById('inLocation').value.trim() || "الموقع";
-    
-    // إزالة الفواصل العشرية .00 لتوفير 6 أحرف إضافية
-    const subTotal = Math.round(typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0);
-    const grandTotal = Math.round(typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0);
+    const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
+    const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
     
     const rawCurr = document.getElementById('inCurrency').value.trim();
-    const currency = rawCurr.includes('ريال') || rawCurr === 'SAR' ? 'SAR' : (rawCurr.substring(0, 4) || 'SAR');
+    const currency = rawCurr.includes('ريال') || rawCurr === 'SAR' ? 'SAR' : (rawCurr.substring(0, 6) || 'SAR');
     const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Y" : "N";
 
-    const clean = str => str.replace(/[\\/:*?"<>|=]/g, '').trim().substring(0, 15);
+    const clean = str => str.replace(/[\\/:*?"<>|=]/g, '-').trim();
     
     const structuredFileName = [
-        shortRef,
+        clean(refNo),
         hasVat,
         currency,
         subTotal,
@@ -324,10 +319,12 @@ function saveAndArchiveToSharePoint() {
         clean(loc)
     ].join('==');
 
-    const originalTitle = document.title;
-    document.title = structuredFileName;
+    // نسخ الاسم الكامل تلقائياً إلى الحافظة (Clipboard) بدون أي قصّ
+    try {
+        await navigator.clipboard.writeText(structuredFileName);
+    } catch (e) {}
 
-    showSpStatus(`✅ <strong>جاهز للحفظ:</strong> اختر <b>Save as PDF</b> ثم ارفع الملف إلى SharePoint.`, "ok");
+    showSpStatus(`✅ <strong>تم نسخ اسم الملف تلقائياً!</strong><br>في نافذة الحفظ اضغط <b>Ctrl + V</b> للصق الاسم، ثم ارفعه إلى SharePoint.`, "ok");
 
     window.print();
 
