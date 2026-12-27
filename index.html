@@ -296,42 +296,50 @@ async function fetchNextQuoteNumber() {
 
 async function saveAndArchiveToSharePoint() {
     const refNo = document.getElementById('inRef').value.trim() || "AUTO";
+    const shortRef = refNo === "AUTO" ? "A" : refNo.replace("MFA-QOT-", ""); // يختصر MFA-QOT-2026-00060 إلى 2026-00060
+    
     const projName = document.getElementById('inSubject').value.trim() || "مشروع";
     const client = document.getElementById('inClient').value.trim() || "عميل";
     const loc = document.getElementById('inLocation').value.trim() || "الموقع";
-    const subTotal = (typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0).toFixed(2);
-    const grandTotal = (typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0).toFixed(2);
+    
+    const subTotal = Math.round(typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0);
+    const grandTotal = Math.round(typeof calculatedGrandTotal === 'number' ? calculatedGrandTotal : 0);
     
     const rawCurr = document.getElementById('inCurrency').value.trim();
-    const currency = rawCurr.includes('ريال') || rawCurr === 'SAR' ? 'SAR' : (rawCurr.substring(0, 6) || 'SAR');
+    const currency = rawCurr.includes('ريال') || rawCurr === 'SAR' ? 'SAR' : (rawCurr.substring(0, 4) || 'SAR');
     const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Y" : "N";
 
-    const clean = str => str.replace(/[\\/:*?"<>|=]/g, '-').trim();
+    // تنظيف واختصار الأسماء لتبقى ضمن الحد الآمن للمتصفح فلا تُقصّ أبداً
+    const clean = (str, len) => str.replace(/[\\/:*?"<>|=]/g, '-').trim().substring(0, len);
     
     const structuredFileName = [
-        clean(refNo),
+        shortRef,
         hasVat,
         currency,
         subTotal,
         grandTotal,
-        clean(projName),
-        clean(client),
-        clean(loc)
+        clean(projName, 18),
+        clean(client, 15),
+        clean(loc, 10)
     ].join('==');
 
-    // نسخ الاسم الكامل تلقائياً إلى الحافظة (Clipboard) بدون أي قصّ
-    try {
-        await navigator.clipboard.writeText(structuredFileName);
-    } catch (e) {}
+    // 1. وضع الاسم في عنوان الصفحة ليأخذه المتصفح تلقائياً بدون Ctrl+V
+    const originalTitle = document.title;
+    document.title = structuredFileName;
 
-    showSpStatus(`✅ <strong>تم نسخ اسم الملف تلقائياً!</strong><br>في نافذة الحفظ اضغط <b>Ctrl + V</b> للصق الاسم، ثم ارفعه إلى SharePoint.`, "ok");
+    // 2. نسخه للحافظة أيضاً كخيار احتياطي
+    try { await navigator.clipboard.writeText(structuredFileName); } catch (e) {}
+
+    showSpStatus(`✅ <strong>الاسم جاهز تلقائياً!</strong> اختر <b>Save as PDF</b> واضغط Save مباشرة (لا حاجة للنسخ أو اللصق).`, "ok");
 
     window.print();
 
     setTimeout(() => {
-        window.open("https:" + "https://sharepoint.com", "_blank");
+        document.title = originalTitle;
+        window.open("https:" + "https://mfaza.sharepoint.com/sites/MfazaEDMS/Quotations%20Documents/Forms/AllItems.aspx", "_blank");
     }, 1000);
 }
+
 
         const OFFICIAL_LETTERHEAD = "letterhead.jpg";
 
