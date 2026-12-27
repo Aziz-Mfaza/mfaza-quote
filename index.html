@@ -307,7 +307,7 @@ function saveAndArchiveToSharePoint() {
     // تحويل العملة إلى رمز من 3 أحرف فقط لتوفير المساحة وعدم قصّ الاسم
     const rawCurr = document.getElementById('inCurrency').value.trim();
     let currency = "SAR";
-    if (rawCurr.includes("دولار") || rawCurr.includes("$")|| rawCurr.toUpperCase().includes("USD")) currency = "USD";
+    if (rawCurr.includes("دولار امريكي") || rawCurr.includes("$")|| rawCurr.toUpperCase().includes("USD")) currency = "USD";
     else if (rawCurr.includes("درهم") || rawCurr.toUpperCase().includes("AED")) currency = "AED";
     else if (rawCurr.includes("يورو") || rawCurr.toUpperCase().includes("EUR")) currency = "EUR";
     else if (rawCurr.includes("دينار") || rawCurr.toUpperCase().includes("JOD")) currency = "JOD";
@@ -320,9 +320,9 @@ function saveAndArchiveToSharePoint() {
         shortRef,
         hasVat,
         subTotal,
-        clean(projName, 22),
-        clean(client, 22),
-        clean(loc, 22)
+        clean(projName, 100),
+        clean(client, 100),
+        clean(loc, 100)
     ].join('==');
 
     const originalTitle = document.title;
