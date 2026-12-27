@@ -296,7 +296,6 @@ async function fetchNextQuoteNumber() {
 
 function saveAndArchiveToSharePoint() {
     const refNo = document.getElementById('inRef').value.trim() || "AUTO";
-    // استخراج الرقم فقط (مثل 61) أو A للتلقائي
     const shortRef = refNo === "AUTO" ? "A" : refNo.replace(/\D/g, '').slice(-5) || "A";
     
     const projName = document.getElementById('inSubject').value.trim() || "مشروع";
@@ -304,6 +303,15 @@ function saveAndArchiveToSharePoint() {
     const loc = document.getElementById('inLocation').value.trim() || "الموقع";
     const subTotal = Math.round(typeof calculatedSubTotal === 'number' ? calculatedSubTotal : 0);
     const hasVat = document.getElementById('inHasVat').value === 'yes' ? "Y" : "N";
+
+    // تحويل العملة إلى رمز من 3 أحرف فقط لتوفير المساحة وعدم قصّ الاسم
+    const rawCurr = document.getElementById('inCurrency').value.trim();
+    let currency = "SAR";
+    if (rawCurr.includes("دولار") || rawCurr.toUpperCase().includes("USD")) currency = "USD";
+    else if (rawCurr.includes("درهم") || rawCurr.toUpperCase().includes("AED")) currency = "AED";
+    else if (rawCurr.includes("يورو") || rawCurr.toUpperCase().includes("EUR")) currency = "EUR";
+    else if (rawCurr.includes("دينار") || rawCurr.toUpperCase().includes("JOD")) currency = "JOD";
+    else if (rawCurr.length > 0 && !rawCurr.includes("ريال")) currency = rawCurr.substring(0, 3).toUpperCase();
 
     const clean = (str, len) => str.replace(/[\\/:*?"<>|=]/g, '-').trim().substring(0, len);
     
