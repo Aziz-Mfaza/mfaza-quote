@@ -320,7 +320,7 @@ async function saveAndArchiveToSharePoint() {
         grandTotal,
         clean(projName, 18),
         clean(client, 15),
-        clean(loc, 10)
+        clean(loc, 18)
     ].join('==');
 
     // 1. وضع الاسم في عنوان الصفحة ليأخذه المتصفح تلقائياً بدون Ctrl+V
@@ -336,7 +336,7 @@ async function saveAndArchiveToSharePoint() {
 
     setTimeout(() => {
         document.title = originalTitle;
-        window.open("https:" + "https://mfaza.sharepoint.com/sites/MfazaEDMS/Quotations%20Documents/Forms/AllItems.aspx", "_blank");
+        window.open("https://mfaza.sharepoint.com/sites/MfazaEDMS/Quotations%20Documents/Forms/AllItems.aspx", "_blank");
     }, 1000);
 }
 
