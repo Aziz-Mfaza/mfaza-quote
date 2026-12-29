@@ -955,12 +955,22 @@ function switchQuotationTemplate() {
     const boqTable = document.getElementById('boqTable');
     const exclTitle = document.getElementById('lblExclTitle');
     const exclBox = document.getElementById('outExclusions');
+    const boqTerms = document.getElementById('inTerms');
     const isBoq = (type === 'boq');
 
+    // إظهار أو إخفاء عناصر المقايسة وصندوق الشروط الخاص بالإكسل
     if (sumTable) sumTable.style.display = isBoq ? 'table' : 'none';
     if (boqTable) boqTable.style.display = isBoq ? 'table' : 'none';
     if (exclTitle) exclTitle.style.display = isBoq ? 'block' : 'none';
     if (exclBox) exclBox.style.display = isBoq ? 'block' : 'none';
+    if (boqTerms && boqTerms.parentElement) boqTerms.parentElement.style.display = isBoq ? 'block' : 'none';
+
+    // إخفاء عناوين ملخص التكلفة و BOQ في القوالب غير الإكسل
+    document.querySelectorAll('h3, h4, div, p').forEach(el => {
+        if (el.children.length === 0 && (el.textContent.includes('ملخص تكلفة المشروع') || el.textContent.includes('Bill of Quantities (BOQ)'))) {
+            el.style.display = isBoq ? 'block' : 'none';
+        }
+    });
 
     if (isBoq) {
         inputArea.innerHTML = '<p style="color:#475569; font-size:12px; margin:5px 0 0;">ارفع ملف Excel من الأسفل لتعبئة جدول الكميات وحساب الضريبة تلقائياً.</p>';
@@ -969,36 +979,63 @@ function switchQuotationTemplate() {
     }
 
     if (type === 'options_sqm') {
-        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">' +
-            '<div><label style="font-size:11px;">تسليم مفتاح (م²):</label><input type="number" id="opt1Price" value="2070" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">عظم بالمواد (م²):</label><input type="number" id="opt2Price" value="890" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">عظم مصنعية (م²):</label><input type="number" id="opt3Price" value="340" oninput="renderTemplateDoc()"></div>' +
-            '</div><div style="margin-top:6px;"><label style="font-size:11px;">المساحة التقديرية (م²) للسجل:</label><input type="number" id="optArea" value="1000" oninput="renderTemplateDoc()"></div>';
-    } else if (type === 'pt_supply' || type === 'pt_labor') {
-        const defaultRate = type === 'pt_supply' ? 58 : 14;
-        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px;">' +
-            '<div><label style="font-size:11px;">الدور/الأسقف:</label><input type="text" id="ptFloor" value="3" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">الجزء (Part):</label><input type="text" id="ptPart" value="1" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">المساحة (م²):</label><input type="number" id="ptQty" value="10737" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">سعر المتر:</label><input type="number" id="ptRate" value="' + defaultRate + '" oninput="renderTemplateDoc()"></div>' +
-            '</div>';
-    } else if (type === 'design_permit') {
-        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
-            '<div><label style="font-size:11px;">مساحة الأرض (م²):</label><input type="number" id="desArea" value="1300" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">المدة (يوم عمل):</label><input type="number" id="desDays" value="60" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">أتعاب التصاميم والتربة:</label><input type="number" id="desFee" value="128000" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">أتعاب رخصة البناء:</label><input type="number" id="perFee" value="25000" oninput="renderTemplateDoc()"></div>' +
-            '</div>';
-    } else if (type === 'custom_general') {
-        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px;">' +
-            '<div><label style="font-size:11px;">بيان الأعمال:</label><input type="text" id="custDesc" value="أعمال تنفيذ وصيانة شاملة حسب المواصفات" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">الكمية:</label><input type="number" id="custQty" value="1" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">سعر الوحدة:</label><input type="number" id="custRate" value="50000" oninput="renderTemplateDoc()"></div>' +
-            '</div>';
-    }
+        inputArea.innerHTML = `
+        <div style="font-size:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="background:#fff; padding:8px; border-radius:6px; border:1px solid #cbd5e1;">
+                <label style="font-weight:bold; color:#1e3a8a;">الخيارات والأسعار (فعّل/عدّل حسب الحاجة):</label>
+                <div style="margin-top:6px; border-bottom:1px dashed #e2e8f0; padding-bottom:6px;">
+                    <input type="checkbox" id="opt1Active" checked onchange="renderTemplateDoc()"> <strong>خيار 1 (سعر م²):</strong>
+                    <input type="number" id="opt1Price" value="2070" oninput="renderTemplateDoc()" style="width:90px; padding:3px; margin-right:5px;">
+                    <textarea id="opt1Desc" rows="2" oninput="renderTemplateDoc()" style="width:100%; margin-top:4px; font-size:11px;">تسليم مفتاح (شامل المواد والمصنعية): يشمل الأعمال الإنشائية، المعمارية، التشطيبات، أعمال الكهرباء والميكانيك، وأعمال الأسفلت وفق المخططات.</textarea>
+                </div>
+                <div style="margin-top:6px; border-bottom:1px dashed #e2e8f0; padding-bottom:6px;">
+                    <input type="checkbox" id="opt2Active" checked onchange="renderTemplateDoc()"> <strong>خيار 2 (سعر م²):</strong>
+                    <input type="number" id="opt2Price" value="890" oninput="renderTemplateDoc()" style="width:90px; padding:3px; margin-right:5px;">
+                    <textarea id="opt2Desc" rows="2" oninput="renderTemplateDoc()" style="width:100%; margin-top:4px; font-size:11px;">أعمال العظم (شامل المواد والمصنعية): يشمل الحفر، القواعد، الردم، الميدات، الأعمدة، الأسقف، المباني، والعزل الأساسي.</textarea>
+                </div>
+                <div style="margin-top:6px;">
+                    <input type="checkbox" id="opt3Active" checked onchange="renderTemplateDoc()"> <strong>خيار 3 (سعر م²):</strong>
+                    <input type="number" id="opt3Price" value="340" oninput="renderTemplateDoc()" style="width:90px; padding:3px; margin-right:5px;">
+                    <textarea id="opt3Desc" rows="2" oninput="renderTemplateDoc()" style="width:100%; margin-top:4px; font-size:11px;">أعمال العظم (مصنعية فقط بدون مواد): يشمل النجارة، الحدادة، صب الخرسانة، وبناء البلوك مع توفير العمالة والمعدات اليدوية.</textarea>
+                </div>
+                <div style="margin-top:6px; background:#f1f5f9; padding:5px; border-radius:4px;">
+                    <span>المساحة التقديرية للمشروع (م²) لحساب قيمة السجل:</span>
+                    <input type="number" id="optArea" value="1000" oninput="renderTemplateDoc()" style="width:90px; padding:3px;">
+                </div>
+            </div>
 
+            <div>
+                <label style="font-weight:bold;">المواصفات والمعايير الفنية (كل بند في سطر):</label>
+                <textarea id="optSpecs" rows="3" oninput="renderTemplateDoc()" style="width:100%; font-size:11px;">الالتزام التام بمعايير ومواصفات الكود السعودي للبناء (SBC) في كافة الأعمال الإنشائية والمعمارية وأعمال التأسيسات (MEP).
+تنفيذ الأعمال وفق الأبعاد والمناسيب والمواصفات الفنية المعتمدة في المخططات المرفقة.
+تطبيق معايير السلامة المهنية وضبط الجودة في جميع مراحل التنفيذ بالموقع.</textarea>
+            </div>
+
+            <div>
+                <label style="font-weight:bold;">التزامات الطرف الأول - المالك (كل بند في سطر):</label>
+                <textarea id="optOwnerOblig" rows="4" oninput="renderTemplateDoc()" style="width:100%; font-size:11px;">تسليم الموقع للطرف الثاني خالياً من أي عوائق مادية أو نظامية تعيق بدء الأعمال.
+تقديم النسخ النهائية والمعتمدة من المخططات (المعمارية، الإنشائية، الكهربائية والصحية) ورخصة البناء اللازمة لبدء التنفيذ.
+توفير مصادر المياه والكهرباء المؤقتة بالموقع، واعتماد المستخلصات المالية وصرف الدفعات في مواعيدها.
+في حال اختيار عرض المصنعية فقط (الخيار الثالث): يلتزم الطرف الأول بتوريد كافة المواد اللازمة للتنفيذ (الخرسانة الجاهزة، حديد التسليح، البلوك، مواد العزل، الأخشاب) إلى الموقع دون تأخير.</textarea>
+            </div>
+
+            <div>
+                <label style="font-weight:bold;">التزامات الطرف الثاني - شركة مفازا (كل بند في سطر):</label>
+                <textarea id="optCompOblig" rows="3" oninput="renderTemplateDoc()" style="width:100%; font-size:11px;">اتباع معايير الجودة القياسية حسب مواصفات المشروع والكود السعودي للبناء.
+تأمين الكادر الهندسي والفني واليد العاملة المتخصصة والمعدات اللازمة لتنفيذ جميع مراحل العمل المتفق عليها.
+الإشراف الفني المستمر وتقديم طلبات الفحص والاستلام للاستشاري المشرف قبل صب الخرسانات أو إغلاق أي مرحلة عمل.</textarea>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; background:#fff; padding:6px; border-radius:6px; border:1px solid #cbd5e1;">
+                <div><label style="font-size:10px;">دفعة مقدمة %:</label><input type="number" id="optPay1" value="25" oninput="renderTemplateDoc()" style="width:100%;"></div>
+                <div><label style="font-size:10px;">دفعات مرحلية %:</label><input type="number" id="optPay2" value="70" oninput="renderTemplateDoc()" style="width:100%;"></div>
+                <div><label style="font-size:10px;">دفعة نهائية %:</label><input type="number" id="optPay3" value="5" oninput="renderTemplateDoc()" style="width:100%;"></div>
+            </div>
+        </div>`;
+    }
     renderTemplateDoc();
 }
+
 function renderTemplateDoc() {
     const typeEl = document.getElementById('inTemplateType');
     if (!typeEl || typeEl.value === 'boq') return;
@@ -1014,32 +1051,43 @@ function renderTemplateDoc() {
     let html = "";
     let subTotal = 0;
 
-    if (type === 'options_sqm') {
-        const p1 = parseFloat(document.getElementById('opt1Price')?.value || 0);
-        const p2 = parseFloat(document.getElementById('opt2Price')?.value || 0);
-        const p3 = parseFloat(document.getElementById('opt3Price')?.value || 0);
+        if (type === 'options_sqm') {
         const area = parseFloat(document.getElementById('optArea')?.value || 1);
-        subTotal = p1 * area;
+        const pay1 = document.getElementById('optPay1')?.value || 25;
+        const pay2 = document.getElementById('optPay2')?.value || 70;
+        const pay3 = document.getElementById('optPay3')?.value || 5;
 
-        html = '<div contenteditable="true" style="line-height:1.7; font-size:13.5px; text-align:right;">' +
-            '<p><strong>مقدمة عرض السعر:</strong><br>يرغب الطرف الأول (مالك المشروع) بتنفيذ أعمال <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong>، وفقاً للمخططات المعمارية والإنشائية والكهربائية والصحية المقدمة، وبما يتوافق مع اشتراطات ومواصفات الكود السعودي للبناء (SBC) ومتطلبات الأمانة والدفاع المدني. وحيث أن الطرف الثاني (شركة مفازا الإنشائية للمقاولات) متخصص في تنفيذ هذه الأعمال، يُبدي استعداده للتنفيذ وفق الخيارات التعاقدية أدناه:</p>' +
-            '<p><strong>المواصفات والمعايير الفنية العامة:</strong></p>' +
-            '<ul><li>الالتزام التام بمعايير ومواصفات الكود السعودي للبناء (SBC) في كافة الأعمال الإنشائية والمعمارية وأعمال التأسيسات (MEP).</li>' +
-            '<li>تنفيذ الأعمال وفق الأبعاد والمناسيب والمواصفات الفنية المعتمدة وتطبيق معايير السلامة المهنية وضبط الجودة.</li></ul>' +
-            '<p><strong>التزامات الطرف الأول (المالك):</strong></p>' +
-            '<ul><li>تسليم الموقع للطرف الثاني خالياً من أي عوائق مادية أو نظامية وتقديم النسخ المعتمدة من المخططات ورخصة البناء.</li>' +
-            '<li>توفير مصادر المياه والكهرباء المؤقتة بالموقع، واعتماد المستخلصات المالية وصرف الدفعات في مواعيدها.</li>' +
-            '<li>في حال اختيار عرض المصنعية فقط (الخيار الثالث): يلتزم الطرف الأول بتوريد كافة المواد اللازمة للتنفيذ (الخرسانة، الحديد، البلوك، العزل، الأخشاب) إلى الموقع دون تأخير.</li></ul>' +
-            '<p><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p>' +
-            '<ul><li>اتباع معايير الجودة القياسية وتأمين الكادر الهندسي والفني واليد العاملة المتخصصة والمعدات اللازمة.</li>' +
-            '<li>الإشراف الفني المستمر وتقديم طلبات الفحص والاستلام للاستشاري المشرف قبل صب الخرسانات أو إغلاق أي مرحلة عمل.</li></ul>' +
-            '<p><strong>قيمة العقد (' + (hasVat ? 'شاملة' : 'غير شاملة') + ' ضريبة القيمة المضافة 15%):</strong></p>' +
-            '<table style="width:100%; border-collapse:collapse; margin:8px 0; text-align:center;" border="1">' +
-            '<thead style="background:#f1f5f9;"><tr><th style="padding:6px;">م</th><th style="padding:6px;">خيار التنفيذ (نطاق العمل)</th><th style="padding:6px;">سعر المتر المربع (' + curr + ')</th></tr></thead>' +
-            '<tbody><tr><td>1</td><td style="text-align:right; padding:6px;"><strong>تسليم مفتاح (شامل المواد والمصنعية):</strong> يشمل الأعمال الإنشائية، المعمارية، التشطيبات، الكهرباء والميكانيك، وأعمال الأسفلت.</td><td><strong>' + p1.toLocaleString() + '</strong></td></tr>' +
-            '<tr><td>2</td><td style="text-align:right; padding:6px;"><strong>أعمال العظم (شامل المواد والمصنعية):</strong> يشمل الحفر، القواعد، الردم، الميدات، الأعمدة، الأسقف، المباني، والعزل الأساسي.</td><td><strong>' + p2.toLocaleString() + '</strong></td></tr>' +
-            '<tr><td>3</td><td style="text-align:right; padding:6px;"><strong>أعمال العظم (مصنعية فقط بدون مواد):</strong> يشمل النجارة، الحدادة، صب الخرسانة، وبناء البلوك مع توفير العمالة والمعدات اليدوية.</td><td><strong>' + p3.toLocaleString() + '</strong></td></tr></tbody></table>' +
-            '<p><strong>طريقة الدفع المقترحة:</strong> 25% دفعة مقدمة عند توقيع العقد | 70% دفعات مرحلية حسب الإنجاز | 5% دفعة نهائية عند التسليم الابتدائي.</p></div>';
+        const formatList = (txt) => (txt || '').split('\n').filter(l => l.trim()).map(l => '<li>' + l.trim() + '</li>').join('');
+        const specsHtml = formatList(document.getElementById('optSpecs')?.value);
+        const ownerHtml = formatList(document.getElementById('optOwnerOblig')?.value);
+        const compHtml = formatList(document.getElementById('optCompOblig')?.value);
+
+        let rowsHtml = '';
+        let rowNum = 1;
+        let firstActivePrice = 0;
+
+        [1, 2, 3].forEach(idx => {
+            if (document.getElementById('opt' + idx + 'Active')?.checked) {
+                const price = parseFloat(document.getElementById('opt' + idx + 'Price')?.value || 0);
+                const desc = document.getElementById('opt' + idx + 'Desc')?.value || '';
+                if (rowNum === 1) firstActivePrice = price;
+                rowsHtml += '<tr><td style="padding:5px;">' + rowNum + '</td><td style="text-align:right; padding:5px;">' + desc + '</td><td style="padding:5px;"><strong>' + price.toLocaleString() + '</strong></td></tr>';
+                rowNum++;
+            }
+        });
+
+        subTotal = firstActivePrice * area;
+
+        html = '<div style="line-height:1.55; font-size:12.5px; text-align:right; padding-bottom:95px;">' +
+            '<p style="margin:4px 0;"><strong>مقدمة عرض السعر:</strong> يرغب الطرف الأول (مالك المشروع) بتنفيذ أعمال <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong>، وفقاً للمخططات المعتمدة والكود السعودي للبناء (SBC). وحيث أن الطرف الثاني (شركة مفازا الإنشائية للمقاولات) متخصص في تنفيذ هذه الأعمال، يُبدي استعداده للتنفيذ وفق الخيارات أدناه:</p>' +
+            '<p style="margin:6px 0 2px;"><strong>المواصفات والمعايير الفنية العامة:</strong></p><ul style="margin:0 0 6px; padding-right:18px;">' + specsHtml + '</ul>' +
+            '<p style="margin:6px 0 2px;"><strong>التزامات الطرف الأول (المالك):</strong></p><ul style="margin:0 0 6px; padding-right:18px;">' + ownerHtml + '</ul>' +
+            '<p style="margin:6px 0 2px;"><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p><ul style="margin:0 0 6px; padding-right:18px;">' + compHtml + '</ul>' +
+            '<p style="margin:6px 0 4px;"><strong>قيمة العقد (' + (hasVat ? 'شاملة' : 'غير شاملة') + ' ضريبة القيمة المضافة 15%):</strong></p>' +
+            '<table style="width:100%; border-collapse:collapse; margin:4px 0 8px; text-align:center; font-size:12px;" border="1">' +
+            '<thead style="background:#f1f5f9;"><tr><th style="padding:5px; width:35px;">م</th><th style="padding:5px;">خيار التنفيذ (نطاق العمل)</th><th style="padding:5px; width:130px;">سعر المتر المربع (' + curr + ')</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody></table>' +
+            '<p style="margin:4px 0;"><strong>طريقة الدفع المقترحة:</strong> ' + pay1 + '% دفعة مقدمة عند توقيع العقد واستلام الموقع | ' + pay2 + '% دفعات مرحلية حسب نسب الإنجاز الفعلية | ' + pay3 + '% دفعة نهائية عند التسليم الابتدائي.</p></div>';
     }
     else if (type === 'pt_supply' || type === 'pt_labor') {
         const floor = document.getElementById('ptFloor')?.value || "1";
