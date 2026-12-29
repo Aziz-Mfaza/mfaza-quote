@@ -78,6 +78,25 @@
     </div>
     <div class="workspace">
         <div class="panel">
+                <!-- الخطوة 0: اختيار نوع نموذج عرض السعر من البداية -->
+    <div class="sec-title" style="background:#eff6ff; color:#1e3a8a; border-right:4px solid #2563eb; padding:8px; border-radius:6px;">
+        0. نوع نموذج عرض السعر (Template)
+    </div>
+    <div class="form-group" style="background:#f8fafc; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:15px;">
+        <label style="font-weight:bold; color:#0f172a;">اختر القالب المطلوب:</label>
+        <select id="inTemplateType" onchange="switchQuotationTemplate()" style="width:100%; padding:8px; border-radius:6px; border:1px solid #94a3b8; font-weight:bold;">
+            <option value="boq">1. مقايسة كميات تفصيلية (ملف Excel BOQ)</option>
+            <option value="options_sqm">2. مقاولات عامة - 3 خيارات تنفيذ (سعر م²)</option>
+            <option value="pt_supply">3. بوست تنشن (Post-Tension) - توريد وتنفيذ شامل المواد</option>
+            <option value="pt_labor">4. بوست تنشن (Post-Tension) - مصنعية فقط بدون مواد</option>
+            <option value="design_permit">5. تصاميم هندسية وفحص تربة واستخراج رخصة بناء</option>
+            <option value="custom_general">6. عرض سعر عام / صيانة / تشطيبات (جدول بنود حر)</option>
+        </select>
+
+        <!-- الحقول الخاصة بالقالب المختار ستظهر هنا تلقائياً -->
+        <div id="dynamicTemplateInputs" style="margin-top:10px;"></div>
+    </div>
+
             <div class="sec-title">1. بيانات المشروع والعميل</div>
             <div class="form-group">
                 <label>لغة عرض السعر بالكامل (غلاف واستثناءات وجدول):</label>
@@ -807,7 +826,10 @@ function saveAndArchiveToSharePoint() {
                     document.getElementById('outGrandTotalLabel').innerText = (qLang === 'en') ? 'Grand Total' : 'الإجمالي';
                     document.getElementById('outGrandTotal').innerText = '0.00';
                 }
-                return;
+                if (document.getElementById('inTemplateType') && document.getElementById('inTemplateType').value !== 'boq') {
+                renderTemplateDoc();
+                }
+            return;
             }
             const cItem = document.getElementById('mItem').value, cDesc = document.getElementById('mDesc').value;
             const cUnit = document.getElementById('mUnit').value, cQty = document.getElementById('mQty').value;
@@ -921,10 +943,185 @@ function saveAndArchiveToSharePoint() {
                 document.getElementById('outGrandTotalLabel').innerText = (qLang === 'en') ? 'Grand Total' : 'الإجمالي';
                 document.getElementById('outGrandTotal').innerText = fmt(subTotal);
             }
+            if (document.getElementById('inTemplateType') && document.getElementById('inTemplateType').value !== 'boq') {
+                renderTemplateDoc();
+            }
+
         }
+function switchQuotationTemplate() {
+    const type = document.getElementById('inTemplateType').value;
+    const inputArea = document.getElementById('dynamicTemplateInputs');
+    const sumTable = document.getElementById('summaryTableEl');
+    const boqTable = document.getElementById('boqTable');
+    const exclTitle = document.getElementById('lblExclTitle');
+    const exclBox = document.getElementById('outExclusions');
+    const isBoq = (type === 'boq');
+
+    if (sumTable) sumTable.style.display = isBoq ? 'table' : 'none';
+    if (boqTable) boqTable.style.display = isBoq ? 'table' : 'none';
+    if (exclTitle) exclTitle.style.display = isBoq ? 'block' : 'none';
+    if (exclBox) exclBox.style.display = isBoq ? 'block' : 'none';
+
+    if (isBoq) {
+        inputArea.innerHTML = '<p style="color:#475569; font-size:12px; margin:5px 0 0;">ارفع ملف Excel من الأسفل لتعبئة جدول الكميات وحساب الضريبة تلقائياً.</p>';
+        updateDocument();
+        return;
+    }
+
+    if (type === 'options_sqm') {
+        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">' +
+            '<div><label style="font-size:11px;">تسليم مفتاح (م²):</label><input type="number" id="opt1Price" value="2070" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">عظم بالمواد (م²):</label><input type="number" id="opt2Price" value="890" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">عظم مصنعية (م²):</label><input type="number" id="opt3Price" value="340" oninput="renderTemplateDoc()"></div>' +
+            '</div><div style="margin-top:6px;"><label style="font-size:11px;">المساحة التقديرية (م²) للسجل:</label><input type="number" id="optArea" value="1000" oninput="renderTemplateDoc()"></div>';
+    } else if (type === 'pt_supply' || type === 'pt_labor') {
+        const defaultRate = type === 'pt_supply' ? 58 : 14;
+        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px;">' +
+            '<div><label style="font-size:11px;">الدور/الأسقف:</label><input type="text" id="ptFloor" value="3" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">الجزء (Part):</label><input type="text" id="ptPart" value="1" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">المساحة (م²):</label><input type="number" id="ptQty" value="10737" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">سعر المتر:</label><input type="number" id="ptRate" value="' + defaultRate + '" oninput="renderTemplateDoc()"></div>' +
+            '</div>';
+    } else if (type === 'design_permit') {
+        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+            '<div><label style="font-size:11px;">مساحة الأرض (م²):</label><input type="number" id="desArea" value="1300" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">المدة (يوم عمل):</label><input type="number" id="desDays" value="60" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">أتعاب التصاميم والتربة:</label><input type="number" id="desFee" value="128000" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">أتعاب رخصة البناء:</label><input type="number" id="perFee" value="25000" oninput="renderTemplateDoc()"></div>' +
+            '</div>';
+    } else if (type === 'custom_general') {
+        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px;">' +
+            '<div><label style="font-size:11px;">بيان الأعمال:</label><input type="text" id="custDesc" value="أعمال تنفيذ وصيانة شاملة حسب المواصفات" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">الكمية:</label><input type="number" id="custQty" value="1" oninput="renderTemplateDoc()"></div>' +
+            '<div><label style="font-size:11px;">سعر الوحدة:</label><input type="number" id="custRate" value="50000" oninput="renderTemplateDoc()"></div>' +
+            '</div>';
+    }
+
+    renderTemplateDoc();
+}
+function renderTemplateDoc() {
+    const typeEl = document.getElementById('inTemplateType');
+    if (!typeEl || typeEl.value === 'boq') return;
+    const type = typeEl.value;
+
+    const proj = document.getElementById('inSubject').value || "المشروع";
+    const loc = document.getElementById('inLocation').value || "جدة";
+    const hasVat = document.getElementById('inHasVat').value === 'yes';
+    const curr = document.getElementById('inCurrency').value || "ريال سعودي";
+    const targetArea = document.getElementById('outIntroText');
+    if (!targetArea) return;
+
+    let html = "";
+    let subTotal = 0;
+
+    if (type === 'options_sqm') {
+        const p1 = parseFloat(document.getElementById('opt1Price')?.value || 0);
+        const p2 = parseFloat(document.getElementById('opt2Price')?.value || 0);
+        const p3 = parseFloat(document.getElementById('opt3Price')?.value || 0);
+        const area = parseFloat(document.getElementById('optArea')?.value || 1);
+        subTotal = p1 * area;
+
+        html = '<div contenteditable="true" style="line-height:1.7; font-size:13.5px; text-align:right;">' +
+            '<p><strong>مقدمة عرض السعر:</strong><br>يرغب الطرف الأول (مالك المشروع) بتنفيذ أعمال <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong>، وفقاً للمخططات المعمارية والإنشائية والكهربائية والصحية المقدمة، وبما يتوافق مع اشتراطات ومواصفات الكود السعودي للبناء (SBC) ومتطلبات الأمانة والدفاع المدني. وحيث أن الطرف الثاني (شركة مفازا الإنشائية للمقاولات) متخصص في تنفيذ هذه الأعمال، يُبدي استعداده للتنفيذ وفق الخيارات التعاقدية أدناه:</p>' +
+            '<p><strong>المواصفات والمعايير الفنية العامة:</strong></p>' +
+            '<ul><li>الالتزام التام بمعايير ومواصفات الكود السعودي للبناء (SBC) في كافة الأعمال الإنشائية والمعمارية وأعمال التأسيسات (MEP).</li>' +
+            '<li>تنفيذ الأعمال وفق الأبعاد والمناسيب والمواصفات الفنية المعتمدة وتطبيق معايير السلامة المهنية وضبط الجودة.</li></ul>' +
+            '<p><strong>التزامات الطرف الأول (المالك):</strong></p>' +
+            '<ul><li>تسليم الموقع للطرف الثاني خالياً من أي عوائق مادية أو نظامية وتقديم النسخ المعتمدة من المخططات ورخصة البناء.</li>' +
+            '<li>توفير مصادر المياه والكهرباء المؤقتة بالموقع، واعتماد المستخلصات المالية وصرف الدفعات في مواعيدها.</li>' +
+            '<li>في حال اختيار عرض المصنعية فقط (الخيار الثالث): يلتزم الطرف الأول بتوريد كافة المواد اللازمة للتنفيذ (الخرسانة، الحديد، البلوك، العزل، الأخشاب) إلى الموقع دون تأخير.</li></ul>' +
+            '<p><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p>' +
+            '<ul><li>اتباع معايير الجودة القياسية وتأمين الكادر الهندسي والفني واليد العاملة المتخصصة والمعدات اللازمة.</li>' +
+            '<li>الإشراف الفني المستمر وتقديم طلبات الفحص والاستلام للاستشاري المشرف قبل صب الخرسانات أو إغلاق أي مرحلة عمل.</li></ul>' +
+            '<p><strong>قيمة العقد (' + (hasVat ? 'شاملة' : 'غير شاملة') + ' ضريبة القيمة المضافة 15%):</strong></p>' +
+            '<table style="width:100%; border-collapse:collapse; margin:8px 0; text-align:center;" border="1">' +
+            '<thead style="background:#f1f5f9;"><tr><th style="padding:6px;">م</th><th style="padding:6px;">خيار التنفيذ (نطاق العمل)</th><th style="padding:6px;">سعر المتر المربع (' + curr + ')</th></tr></thead>' +
+            '<tbody><tr><td>1</td><td style="text-align:right; padding:6px;"><strong>تسليم مفتاح (شامل المواد والمصنعية):</strong> يشمل الأعمال الإنشائية، المعمارية، التشطيبات، الكهرباء والميكانيك، وأعمال الأسفلت.</td><td><strong>' + p1.toLocaleString() + '</strong></td></tr>' +
+            '<tr><td>2</td><td style="text-align:right; padding:6px;"><strong>أعمال العظم (شامل المواد والمصنعية):</strong> يشمل الحفر، القواعد، الردم، الميدات، الأعمدة، الأسقف، المباني، والعزل الأساسي.</td><td><strong>' + p2.toLocaleString() + '</strong></td></tr>' +
+            '<tr><td>3</td><td style="text-align:right; padding:6px;"><strong>أعمال العظم (مصنعية فقط بدون مواد):</strong> يشمل النجارة، الحدادة، صب الخرسانة، وبناء البلوك مع توفير العمالة والمعدات اليدوية.</td><td><strong>' + p3.toLocaleString() + '</strong></td></tr></tbody></table>' +
+            '<p><strong>طريقة الدفع المقترحة:</strong> 25% دفعة مقدمة عند توقيع العقد | 70% دفعات مرحلية حسب الإنجاز | 5% دفعة نهائية عند التسليم الابتدائي.</p></div>';
+    }
+    else if (type === 'pt_supply' || type === 'pt_labor') {
+        const floor = document.getElementById('ptFloor')?.value || "1";
+        const part = document.getElementById('ptPart')?.value || "1";
+        const qty = parseFloat(document.getElementById('ptQty')?.value || 0);
+        const rate = parseFloat(document.getElementById('ptRate')?.value || 0);
+        subTotal = qty * rate;
+        const vatAmt = hasVat ? subTotal * 0.15 : 0;
+        const grand = subTotal + vatAmt;
+        const isSupply = (type === 'pt_supply');
+
+        const ownerOblig = isSupply
+            ? '<li>توفير مستودع لحفظ المواد بالموقع وتوريد كراسي الدكتات مع الدهانات والسوسته والصناديق الخشبية وإزالة الجوانب الخشبية وتوفير الماء والثلج والأسمنت لأعمال الحقن.</li>'
+            : '<li><strong>توريد جميع المواد اللازمة لتنفيذ نظام البلاطات لاحقة الشد في الموقع (وتشمل: الكابلات، الدكتات، الإكسسوارات، ومواد الحقن)</strong> مطابقة للمواصفات وبكميات كافية حسب الجدول الزمني.</li>';
+
+        const compOblig = isSupply
+            ? '<li>إعداد وتقديم المخططات التصميمية والتنفيذية للكابلات مع المذكرة الحسابية وتوريد جميع المواد (الكابلات، الدكتات، الإكسسوارات مع شهادات المنشأ، ومكينات الشد والحقن).</li>'
+            : '<li>تأمين العدد الكافي من اليد العاملة الفنية المتخصصة لتنفيذ جميع مراحل العمل (تركيب الدكتات، مد الكابلات، تركيب النهايات، الشد، القص، والحقن).</li>';
+
+        const vatRows = hasVat
+            ? '<tr><td colspan="4"><strong>VAT 15%</strong></td><td><strong>' + vatAmt.toLocaleString() + '</strong></td></tr><tr><td colspan="4"><strong>Total After VAT</strong></td><td><strong>' + grand.toLocaleString() + '</strong></td></tr>'
+            : '';
+
+        html = '<div contenteditable="true" style="line-height:1.7; font-size:13.5px; text-align:right;">' +
+            '<p><strong>مقدمة عرض السعر:</strong><br>يرغب الطرف الأول بتنفيذ بلاطات خرسانية لاحقة الشد بنظام أوروبي لمشروع <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong> متوافق مع مواصفات الكود السعودي، وحيث أن الطرف الثاني متخصص بهذه الأعمال واطلع على مخططاته، يُبدي استعداده لتنفيذ هذه الأعمال <strong>(' + (isSupply ? 'تصميم وتوريد المواد والإشراف والتنفيذ' : 'مصنعية فقط بدون توريد المواد وتوفير المعدات الفنية للشد والحقن والإشراف') + ')</strong>.</p>' +
+            '<p><strong>مواصفات ومعايير بلاطات – بوست تنشن – حسب المخططات التصميمية:</strong></p>' +
+            '<ol><li>معايير ومواصفات المشروع تتضمن الكود السعودي للخرسانة ويتم شد الأسلاك بنسبة 75% فقط من إجهاد الشد الأقصى.</li>' +
+            '<li>أحمال التصميم المأخوذة في الاعتبار كما هي محددة في المخططات المعتمدة.</li>' +
+            '<li>نسبة التسليح في بلاطات الشد اللاحق 55–65 كجم/م³ تشمل الأسقف فقط ويستثنى منها الدرج والبيمات.</li></ol>' +
+            '<p><strong>التزامات الطرف الأول (المالك):</strong></p>' +
+            '<ol><li>تقديم المخططات الإنشائية والتنفيذية المعتمدة لإتمام العمل وتوفير الكهرباء 380 فولت لجميع أدوار المبنى.</li>' +
+            '<li>توفير كرين أو رافعة لرفع المواد وتنفيذ أعمال الشدة الخشبية والمعدنية كاملة مع زيادة بمسطح الشدة لغرض شد الكابلات.</li>' + ownerOblig + '</ol>' +
+            '<p><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p>' +
+            '<ol>' + compOblig + '<li>أعمال الإشراف الفني وتسليم الأعمال للاستشاري والالتزام بالجدول الزمني المحدد.</li></ol>' +
+            '<p><strong>قيمة العقد:</strong> السعر <strong>' + rate + '</strong> ' + curr + ' للمتر المربع غير شامل ضريبة القيمة المضافة.</p>' +
+            '<table style="width:100%; border-collapse:collapse; margin:8px 0; text-align:center;" border="1">' +
+            '<thead style="background:#f1f5f9;"><tr><th>Floor</th><th>Part</th><th>Qty m²</th><th>Unit Rate (' + curr + '/m²)</th><th>Total Price (' + curr + ')</th></tr></thead>' +
+            '<tbody><tr><td>' + floor + '</td><td>' + part + '</td><td>' + qty.toLocaleString() + '</td><td>' + rate.toLocaleString() + '</td><td><strong>' + subTotal.toLocaleString() + '</strong></td></tr>' + vatRows + '</tbody></table>' +
+            '<p><strong>طريقة الدفع:</strong> 25% دفعة مقدمة عند توقيع العقد | 70% مستخلصات جارية حسب الأعمال في الموقع | 5% دفعة نهائية بعد صب خرسانة آخر بلاطة.</p></div>';
+    } else if (type === 'design_permit') {
+        const area = parseFloat(document.getElementById('desArea')?.value || 0);
+        const days = parseFloat(document.getElementById('desDays')?.value || 60);
+        const desFee = parseFloat(document.getElementById('desFee')?.value || 0);
+        const perFee = parseFloat(document.getElementById('perFee')?.value || 0);
+        subTotal = desFee + perFee;
+
+        html = '<div contenteditable="true" style="line-height:1.8; font-size:14px; text-align:right;">' +
+            '<p><strong>الموقع:</strong> ' + loc + ' &nbsp;&nbsp;|&nbsp;&nbsp; <strong>مساحة الأرض:</strong> ' + area.toLocaleString() + ' متر مربع</p>' +
+            '<p><strong>نطاق الأعمال:</strong></p>' +
+            '<ul><li>أعمال التصميم المعماري</li><li>أعمال التصميم الإنشائي</li><li>أعمال التصميم الإلكتروميكانيك (MEP)</li><li>أعمال فحص التربة</li><li>إصدار رخصة بناء</li></ul>' +
+            '<p><strong>السعر:</strong></p>' +
+            '<ul><li>أعمال التصاميم وفحص التربة: <strong>' + desFee.toLocaleString() + '</strong> ' + curr + ' غير شامل قيمة الضريبة المضافة.</li>' +
+            '<li>أعمال رخصة البناء: <strong>' + perFee.toLocaleString() + '</strong> ' + curr + ' غير شامل السداد الحكومي.</li></ul>' +
+            '<p><strong>المدة الزمنية:</strong> ' + days + ' يوم عمل.</p></div>';
+    } else if (type === 'custom_general') {
+        const desc = document.getElementById('custDesc')?.value || "";
+        const qty = parseFloat(document.getElementById('custQty')?.value || 1);
+        const rate = parseFloat(document.getElementById('custRate')?.value || 0);
+        subTotal = qty * rate;
+        const vatAmt = hasVat ? subTotal * 0.15 : 0;
+        const grand = subTotal + vatAmt;
+
+        const vatRows = hasVat
+            ? '<tr><td colspan="4"><strong>ضريبة القيمة المضافة 15%</strong></td><td><strong>' + vatAmt.toLocaleString() + '</strong></td></tr><tr><td colspan="4"><strong>الإجمالي النهائي شامل الضريبة</strong></td><td><strong>' + grand.toLocaleString() + '</strong></td></tr>'
+            : '';
+
+        html = '<div contenteditable="true" style="line-height:1.8; font-size:14px; text-align:right;">' +
+            '<p><strong>مقدمة ونطاق العمل:</strong><br>تتقدم شركة مفازا الإنشائية للمقاولات بعرض السعر الخاص بمشروع <strong>' + proj + '</strong> في <strong>' + loc + '</strong> وفق الجدول والمواصفات المعتمدة أدناه:</p>' +
+            '<table style="width:100%; border-collapse:collapse; margin:8px 0; text-align:center;" border="1">' +
+            '<thead style="background:#f1f5f9;"><tr><th>م</th><th>بيان الأعمال والمواصفات</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي (' + curr + ')</th></tr></thead>' +
+            '<tbody><tr><td>1</td><td style="text-align:right; padding:6px;">' + desc + '</td><td>' + qty + '</td><td>' + rate.toLocaleString() + '</td><td><strong>' + subTotal.toLocaleString() + '</strong></td></tr>' + vatRows + '</tbody></table>' +
+            '<p><strong>ملاحظات وشروط عامة:</strong> مدة صلاحية العرض 30 يوماً من تاريخه، ويلتزم الطرف الثاني بتنفيذ كافة الأعمال وفق أصول الصناعة والكود السعودي للبناء.</p></div>';
+    }
+
+    targetArea.innerHTML = html;
+    calculatedSubTotal = subTotal;
+    calculatedGrandTotal = hasVat ? (subTotal * 1.15) : subTotal;
+}
 
         window.onload = function() {
             updateDocument();
+            switchQuotationTemplate();
             const refInput = document.getElementById('inRef');
             if (refInput && !refInput.value.trim()) {
                 refInput.value = "AUTO";
