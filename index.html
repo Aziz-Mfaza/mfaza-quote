@@ -958,17 +958,28 @@ function switchQuotationTemplate() {
     const boqTerms = document.getElementById('inTerms');
     const isBoq = (type === 'boq');
 
-    // إظهار أو إخفاء عناصر المقايسة وصندوق الشروط الخاص بالإكسل
+    // 1. إخفاء جداول المقايسة والاستثناءات وصندوق الشروط الخاص بالإكسل
     if (sumTable) sumTable.style.display = isBoq ? 'table' : 'none';
-    if (boqTable) boqTable.style.display = isBoq ? 'table' : 'none';
     if (exclTitle) exclTitle.style.display = isBoq ? 'block' : 'none';
     if (exclBox) exclBox.style.display = isBoq ? 'block' : 'none';
     if (boqTerms && boqTerms.parentElement) boqTerms.parentElement.style.display = isBoq ? 'block' : 'none';
 
-    // إخفاء عناوين ملخص التكلفة و BOQ في القوالب غير الإكسل
-    document.querySelectorAll('h3, h4, div, p').forEach(el => {
-        if (el.children.length === 0 && (el.textContent.includes('ملخص تكلفة المشروع') || el.textContent.includes('Bill of Quantities (BOQ)'))) {
-            el.style.display = isBoq ? 'block' : 'none';
+    // 2. إخفاء صفحة BOQ بالكامل حتى لا تطبع كصفحة فارغة
+    if (boqTable) {
+        boqTable.style.display = isBoq ? 'table' : 'none';
+        const boqPage = boqTable.closest('.page, .a4-page, div[id*="Page"]');
+        if (boqPage && boqPage.id !== 'coverPageDiv') {
+            boqPage.style.display = isBoq ? 'block' : 'none';
+        }
+    }
+
+    // 3. إخفاء عنوان "ملخص تكلفة المشروع" وعنوان "Bill of Quantities (BOQ)"
+    document.querySelectorAll('h1, h2, h3, h4, div, p, span').forEach(el => {
+        if (el.children.length === 0) {
+            const txt = el.textContent.trim();
+            if (txt.includes('ملخص تكلفة المشروع') || txt.includes('Bill of Quantities')) {
+                el.style.display = isBoq ? 'block' : 'none';
+            }
         }
     });
 
@@ -1051,13 +1062,13 @@ function renderTemplateDoc() {
     let html = "";
     let subTotal = 0;
 
-        if (type === 'options_sqm') {
+          if (type === 'options_sqm') {
         const area = parseFloat(document.getElementById('optArea')?.value || 1);
         const pay1 = document.getElementById('optPay1')?.value || 25;
         const pay2 = document.getElementById('optPay2')?.value || 70;
         const pay3 = document.getElementById('optPay3')?.value || 5;
 
-        const formatList = (txt) => (txt || '').split('\n').filter(l => l.trim()).map(l => '<li>' + l.trim() + '</li>').join('');
+        const formatList = (txt) => (txt || '').split('\n').filter(l => l.trim()).map(l => '<li style="margin-bottom:4px;">' + l.trim() + '</li>').join('');
         const specsHtml = formatList(document.getElementById('optSpecs')?.value);
         const ownerHtml = formatList(document.getElementById('optOwnerOblig')?.value);
         const compHtml = formatList(document.getElementById('optCompOblig')?.value);
@@ -1071,24 +1082,32 @@ function renderTemplateDoc() {
                 const price = parseFloat(document.getElementById('opt' + idx + 'Price')?.value || 0);
                 const desc = document.getElementById('opt' + idx + 'Desc')?.value || '';
                 if (rowNum === 1) firstActivePrice = price;
-                rowsHtml += '<tr><td style="padding:5px;">' + rowNum + '</td><td style="text-align:right; padding:5px;">' + desc + '</td><td style="padding:5px;"><strong>' + price.toLocaleString() + '</strong></td></tr>';
+                rowsHtml += '<tr><td style="padding:8px;">' + rowNum + '</td><td style="text-align:right; padding:8px;">' + desc + '</td><td style="padding:8px;"><strong>' + price.toLocaleString() + '</strong></td></tr>';
                 rowNum++;
             }
         });
 
         subTotal = firstActivePrice * area;
 
-        html = '<div style="line-height:1.55; font-size:12.5px; text-align:right; padding-bottom:95px;">' +
-            '<p style="margin:4px 0;"><strong>مقدمة عرض السعر:</strong> يرغب الطرف الأول (مالك المشروع) بتنفيذ أعمال <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong>، وفقاً للمخططات المعتمدة والكود السعودي للبناء (SBC). وحيث أن الطرف الثاني (شركة مفازا الإنشائية للمقاولات) متخصص في تنفيذ هذه الأعمال، يُبدي استعداده للتنفيذ وفق الخيارات أدناه:</p>' +
-            '<p style="margin:6px 0 2px;"><strong>المواصفات والمعايير الفنية العامة:</strong></p><ul style="margin:0 0 6px; padding-right:18px;">' + specsHtml + '</ul>' +
-            '<p style="margin:6px 0 2px;"><strong>التزامات الطرف الأول (المالك):</strong></p><ul style="margin:0 0 6px; padding-right:18px;">' + ownerHtml + '</ul>' +
-            '<p style="margin:6px 0 2px;"><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p><ul style="margin:0 0 6px; padding-right:18px;">' + compHtml + '</ul>' +
-            '<p style="margin:6px 0 4px;"><strong>قيمة العقد (' + (hasVat ? 'شاملة' : 'غير شاملة') + ' ضريبة القيمة المضافة 15%):</strong></p>' +
-            '<table style="width:100%; border-collapse:collapse; margin:4px 0 8px; text-align:center; font-size:12px;" border="1">' +
-            '<thead style="background:#f1f5f9;"><tr><th style="padding:5px; width:35px;">م</th><th style="padding:5px;">خيار التنفيذ (نطاق العمل)</th><th style="padding:5px; width:130px;">سعر المتر المربع (' + curr + ')</th></tr></thead>' +
+        html = '<div style="line-height:1.7; font-size:13.5px; text-align:right;">' +
+            '<p style="margin:6px 0;"><strong>مقدمة عرض السعر:</strong><br>يرغب الطرف الأول (مالك المشروع) بتنفيذ أعمال <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong>، وفقاً للمخططات المعمارية والإنشائية والكهربائية والصحية المقدمة، وبما يتوافق مع اشتراطات ومواصفات الكود السعودي للبناء (SBC) ومتطلبات الأمانة والدفاع المدني. وحيث أن الطرف الثاني (شركة مفازا الإنشائية للمقاولات) متخصص في تنفيذ هذه الأعمال، يُبدي استعداده للتنفيذ وفق الخيارات التعاقدية الموضحة أدناه:</p>' +
+            '<p style="margin:10px 0 4px;"><strong>المواصفات والمعايير الفنية العامة (حسب المخططات التصميمية):</strong></p><ul style="margin:0 0 8px; padding-right:20px;">' + specsHtml + '</ul>' +
+            '<p style="margin:10px 0 4px;"><strong>التزامات الطرف الأول (المالك):</strong></p><ul style="margin:0 0 8px; padding-right:20px;">' + ownerHtml + '</ul>' +
+            '<p style="margin:10px 0 4px;"><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p><ul style="margin:0 0 8px; padding-right:20px;">' + compHtml + '</ul>' +
+            
+            '<div style="page-break-before: always; break-before: page; padding-top: 15px;">' +
+            '<p style="margin:0 0 8px; font-size:14.5px;"><strong>قيمة العقد (' + (hasVat ? 'شاملة' : 'غير شاملة') + ' ضريبة القيمة المضافة 15%):</strong></p>' +
+            '<table style="width:100%; border-collapse:collapse; margin:8px 0 15px; text-align:center; font-size:13px;" border="1">' +
+            '<thead style="background:#f1f5f9;"><tr><th style="padding:8px; width:40px;">م</th><th style="padding:8px;">خيار التنفيذ (نطاق العمل)</th><th style="padding:8px; width:140px;">سعر المتر المربع (' + curr + ')</th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody></table>' +
-            '<p style="margin:4px 0;"><strong>طريقة الدفع المقترحة:</strong> ' + pay1 + '% دفعة مقدمة عند توقيع العقد واستلام الموقع | ' + pay2 + '% دفعات مرحلية حسب نسب الإنجاز الفعلية | ' + pay3 + '% دفعة نهائية عند التسليم الابتدائي.</p></div>';
+            '<p style="margin:12px 0 4px;"><strong>طريقة الدفع المقترحة:</strong></p>' +
+            '<ul style="margin:0; padding-right:20px;">' +
+            '<li style="margin-bottom:4px;"><strong>' + pay1 + '%</strong> دفعة مقدمة عند توقيع العقد واستلام الموقع.</li>' +
+            '<li style="margin-bottom:4px;"><strong>' + pay2 + '%</strong> دفعات مرحلية (مستخلصات جارية) تُصرف بناءً على نسب الإنجاز الفعلية في الموقع.</li>' +
+            '<li style="margin-bottom:4px;"><strong>' + pay3 + '%</strong> دفعة نهائية تُصرف عند التسليم الابتدائي للمشروع واستلام شهادة الإنجاز.</li>' +
+            '</ul></div></div>';
     }
+
     else if (type === 'pt_supply' || type === 'pt_labor') {
         const floor = document.getElementById('ptFloor')?.value || "1";
         const part = document.getElementById('ptPart')?.value || "1";
