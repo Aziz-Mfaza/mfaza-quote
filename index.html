@@ -831,20 +831,19 @@ function saveAndArchiveToSharePoint() {
                 }
             return;
             }
-                // إظهار جداول المقايسة تلقائياً بمجرد رفع ملف Excel في أي نموذج
-            const sumTable = document.getElementById('summaryTableEl');
-            const boqTable = document.getElementById('boqTable');
-            if (sumTable) sumTable.style.display = 'table';
-            if (boqTable) {
-                boqTable.style.display = 'table';
-                const boqPage = boqTable.closest('.page, .a4-page, div[id*="Page"], div[id*="boq"]');
-                if (boqPage && boqPage.id !== 'coverPageDiv') boqPage.style.display = '';
-            }
-            document.querySelectorAll('h1, h2, h3, h4, div, p, span').forEach(el => {
-            if (el.children.length === 0 && (el.textContent.includes('ملخص تكلفة المشروع') || el.textContent.includes('Bill of Quantities'))) {
+    // إظهار جداول المقايسة تلقائياً بمجرد رفع ملف Excel في أي نموذج
+    if (document.getElementById('summaryTableEl')) document.getElementById('summaryTableEl').style.display = 'table';
+    if (document.getElementById('boqTable')) {
+        document.getElementById('boqTable').style.display = 'table';
+        const boqPage = document.getElementById('boqTable').closest('.page, .a4-page, div[id*="Page"], div[id*="boq"]');
+        if (boqPage && boqPage.id !== 'coverPageDiv') boqPage.style.display = '';
+    }
+    document.querySelectorAll('h1, h2, h3, h4, div, p, span').forEach(el => {
+        if (el.children.length === 0 && (el.textContent.includes('ملخص تكلفة المشروع') || el.textContent.includes('Bill of Quantities'))) {
             el.style.display = '';
-            }
-            });
+        }
+    });
+
 
             const cItem = document.getElementById('mItem').value, cDesc = document.getElementById('mDesc').value;
             const cUnit = document.getElementById('mUnit').value, cQty = document.getElementById('mQty').value;
