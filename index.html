@@ -981,6 +981,20 @@ function ensureInitialBullet(el) {
         el.value = '• ';
     }
 }
+function addPtRow(floor = "1", part = "1", qty = 1000, rate = 58) {
+    const container = document.getElementById('ptRowsContainer');
+    if (!container) return;
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'pt-row-item';
+    rowDiv.style.cssText = 'display:grid; grid-template-columns:1fr 1fr 1.3fr 1.2fr 28px; gap:4px; margin-bottom:5px; align-items:center;';
+    rowDiv.innerHTML = '<input type="text" class="pt-floor" value="' + floor + '" oninput="renderTemplateDoc()" placeholder="الدور" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="text" class="pt-part" value="' + part + '" oninput="renderTemplateDoc()" placeholder="Part" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="number" class="pt-qty" value="' + qty + '" oninput="renderTemplateDoc()" placeholder="المساحة م²" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="number" class="pt-rate" value="' + rate + '" oninput="renderTemplateDoc()" placeholder="السعر" style="width:100%; padding:3px; font-size:11px;">' +
+        '<button type="button" onclick="this.parentElement.remove(); renderTemplateDoc();" style="background:#ef4444; color:#fff; border:none; border-radius:4px; cursor:pointer; height:24px; font-weight:bold;">×</button>';
+    container.appendChild(rowDiv);
+    renderTemplateDoc();
+}
 
 function switchQuotationTemplate() {
     const type = document.getElementById('inTemplateType').value;
@@ -1051,13 +1065,39 @@ function switchQuotationTemplate() {
             '<div><label style="font-size:10px;">مقدمة %:</label><input type="number" id="optPay1" value="25" oninput="renderTemplateDoc()" style="width:100%;"></div>' +
             '<div><label style="font-size:10px;">مرحلية %:</label><input type="number" id="optPay2" value="70" oninput="renderTemplateDoc()" style="width:100%;"></div>' +
             '<div><label style="font-size:10px;">نهائية %:</label><input type="number" id="optPay3" value="5" oninput="renderTemplateDoc()" style="width:100%;"></div></div></div>';
-    } else if (type === 'pt_supply' || type === 'pt_labor') {
-        const defaultRate = type === 'pt_supply' ? 58 : 14;
-        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px;">' +
-            '<div><label style="font-size:11px;">الدور/الأسقف:</label><input type="text" id="ptFloor" value="3" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">الجزء (Part):</label><input type="text" id="ptPart" value="1" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">المساحة (م²):</label><input type="number" id="ptQty" value="10737" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">سعر المتر:</label><input type="number" id="ptRate" value="' + defaultRate + '" oninput="renderTemplateDoc()"></div></div>';
+        } else if (type === 'pt_supply' || type === 'pt_labor') {
+        const isSupply = (type === 'pt_supply');
+        const defaultRate = isSupply ? 58 : 14;
+
+        const defaultOwnerTxt = isSupply
+            ? '• تقديم المخططات الإنشائية والتنفيذية المعتمدة لإتمام العمل وتوفير الكهرباء 380 فولت لجميع أدوار المبنى.\n• توفير كرين أو رافعة لرفع المواد وتنفيذ أعمال الشدة الخشبية والمعدنية كاملة مع زيادة بمسطح الشدة لغرض شد الكابلات.\n• توفير مستودع لحفظ المواد بالموقع وتوريد كراسي الدكتات مع الدهانات والسوسته والصناديق الخشبية وإزالة الجوانب الخشبية وتوفير الماء والثلج والأسمنت لأعمال الحقن.'
+            : '• تقديم المخططات الإنشائية والتنفيذية المعتمدة لإتمام العمل وتوفير الكهرباء 380 فولت لجميع أدوار المبنى.\n• توفير كرين أو رافعة لرفع المواد وتنفيذ أعمال الشدة الخشبية والمعدنية كاملة مع زيادة بمسطح الشدة لغرض شد الكابلات.\n• توريد جميع المواد اللازمة لتنفيذ نظام البلاطات لاحقة الشد في الموقع (الكابلات، الدكتات، الإكسسوارات، ومواد الحقن) مطابقة للمواصفات وبكميات كافية حسب الجدول الزمني.';
+
+        const defaultCompTxt = isSupply
+            ? '• إعداد وتقديم المخططات التصميمية والتنفيذية للكابلات مع المذكرة الحسابية وتوريد جميع المواد (الكابلات، الدكتات، الإكسسوارات مع شهادات المنشأ، ومكينات الشد والحقن).\n• تأمين الكادر الفني المتخصص لتنفيذ جميع مراحل التركيب والشد والقص والحقن.\n• أعمال الإشراف الفني وتسليم الأعمال للاستشاري والالتزام بالجدول الزمني المحدد.'
+            : '• تأمين العدد الكافي من اليد العاملة الفنية المتخصصة لتنفيذ جميع مراحل العمل (تركيب الدكتات، مد الكابلات، تركيب النهايات، الشد، القص، والحقن).\n• توفير المعدات والأجهزة الفنية الخاصة بالشد والحقن.\n• أعمال الإشراف الفني وتسليم الأعمال للاستشاري والالتزام بالجدول الزمني المحدد.';
+
+        inputArea.innerHTML = '<div style="font-size:12px; display:flex; flex-direction:column; gap:8px;">' +
+            '<div style="background:#fff; padding:8px; border-radius:6px; border:1px solid #cbd5e1;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+            '<label style="font-weight:bold; color:#1e3a8a;">جدول الأسقف والأجزاء (Floor / Part):</label>' +
+            '<button type="button" onclick="addPtRow(\'2\', \'1\', 1000, ' + defaultRate + ')" style="background:#2563eb; color:#fff; border:none; border-radius:4px; padding:3px 8px; font-size:11px; cursor:pointer;">+ إضافة صف</button></div>' +
+            '<div style="display:grid; grid-template-columns:1fr 1fr 1.3fr 1.2fr 28px; gap:4px; font-size:10px; font-weight:bold; color:#475569; margin-bottom:3px; text-align:center;">' +
+            '<span>Floor</span><span>Part</span><span>المساحة م²</span><span>سعر المتر</span><span></span></div>' +
+            '<div id="ptRowsContainer"></div></div>' +
+            '<div><label style="font-weight:bold;">مواصفات ومعايير البوست تنشن (كل بند في سطر):</label>' +
+            '<textarea id="ptSpecs" rows="3" onfocus="ensureInitialBullet(this)" onkeydown="handleBulletKey(event, this)" oninput="renderTemplateDoc()" style="width:100%; font-size:11.5px; line-height:1.6;">• معايير ومواصفات المشروع تتضمن الكود السعودي للخرسانة ويتم شد الأسلاك بنسبة 75% فقط من إجهاد الشد الأقصى.\n• أحمال التصميم المأخوذة في الاعتبار كما هي محددة في المخططات المعتمدة.\n• نسبة التسليح في بلاطات الشد اللاحق 55–65 كجم/م³ تشمل الأسقف فقط ويستثنى منها الدرج والبيمات.</textarea></div>' +
+            '<div><label style="font-weight:bold;">التزامات الطرف الأول - المالك (كل بند في سطر):</label>' +
+            '<textarea id="ptOwnerOblig" rows="4" onfocus="ensureInitialBullet(this)" onkeydown="handleBulletKey(event, this)" oninput="renderTemplateDoc()" style="width:100%; font-size:11.5px; line-height:1.6;">' + defaultOwnerTxt + '</textarea></div>' +
+            '<div><label style="font-weight:bold;">التزامات الطرف الثاني - مفازا (كل بند في سطر):</label>' +
+            '<textarea id="ptCompOblig" rows="4" onfocus="ensureInitialBullet(this)" onkeydown="handleBulletKey(event, this)" oninput="renderTemplateDoc()" style="width:100%; font-size:11.5px; line-height:1.6;">' + defaultCompTxt + '</textarea></div>' +
+            '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; background:#fff; padding:6px; border-radius:6px; border:1px solid #cbd5e1;">' +
+            '<div><label style="font-size:10px;">مقدمة %:</label><input type="number" id="ptPay1" value="25" oninput="renderTemplateDoc()" style="width:100%;"></div>' +
+            '<div><label style="font-size:10px;">مستخلصات %:</label><input type="number" id="ptPay2" value="70" oninput="renderTemplateDoc()" style="width:100%;"></div>' +
+            '<div><label style="font-size:10px;">نهائية %:</label><input type="number" id="ptPay3" value="5" oninput="renderTemplateDoc()" style="width:100%;"></div></div></div>';
+
+        addPtRow("3", "1", 10737, defaultRate);
+        return;
     } else if (type === 'design_permit') {
         inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
             '<div><label style="font-size:11px;">مساحة الأرض (م²):</label><input type="number" id="desArea" value="1300" oninput="renderTemplateDoc()"></div>' +
@@ -1133,46 +1173,58 @@ function renderTemplateDoc() {
             '<li style="margin-bottom:4px;"><strong>' + pay3 + '%</strong> دفعة نهائية تُصرف عند التسليم الابتدائي للمشروع واستلام شهادة الإنجاز.</li>' +
             '</ul></div></div>';
     }
-    else if (type === 'pt_supply' || type === 'pt_labor') {
-        const floor = document.getElementById('ptFloor')?.value || "1";
-        const part = document.getElementById('ptPart')?.value || "1";
-        const qty = parseFloat(document.getElementById('ptQty')?.value || 0);
-        const rate = parseFloat(document.getElementById('ptRate')?.value || 0);
-        subTotal = qty * rate;
+        else if (type === 'pt_supply' || type === 'pt_labor') {
+        const isSupply = (type === 'pt_supply');
+        const pay1 = document.getElementById('ptPay1')?.value || 25;
+        const pay2 = document.getElementById('ptPay2')?.value || 70;
+        const pay3 = document.getElementById('ptPay3')?.value || 5;
+
+        const formatNumList = (txt) => (txt || '').split('\n').map(l => l.replace(/^[\s•\-\*\d\.]+/, '').trim()).filter(l => l).map(l => '<li style="margin-bottom:4px;">' + l + '</li>').join('');
+        const specsHtml = formatNumList(document.getElementById('ptSpecs')?.value);
+        const ownerHtml = formatNumList(document.getElementById('ptOwnerOblig')?.value);
+        const compHtml = formatNumList(document.getElementById('ptCompOblig')?.value);
+
+        let rowsHtml = '';
+        let firstRate = 0;
+        subTotal = 0;
+
+        document.querySelectorAll('.pt-row-item').forEach((row, i) => {
+            const fl = row.querySelector('.pt-floor')?.value || '';
+            const pt = row.querySelector('.pt-part')?.value || '';
+            const q = parseFloat(row.querySelector('.pt-qty')?.value || 0);
+            const r = parseFloat(row.querySelector('.pt-rate')?.value || 0);
+            if (i === 0) firstRate = r;
+            const rowTot = q * r;
+            subTotal += rowTot;
+            rowsHtml += '<tr><td style="padding:7px;">' + fl + '</td><td style="padding:7px;">' + pt + '</td><td style="padding:7px;">' + q.toLocaleString() + '</td><td style="padding:7px;">' + r.toLocaleString() + '</td><td style="padding:7px;"><strong>' + rowTot.toLocaleString() + '</strong></td></tr>';
+        });
+
         const vatAmt = hasVat ? subTotal * 0.15 : 0;
         const grand = subTotal + vatAmt;
-        const isSupply = (type === 'pt_supply');
-
-        const ownerOblig = isSupply
-            ? '<li>توفير مستودع لحفظ المواد بالموقع وتوريد كراسي الدكتات مع الدهانات والسوسته والصناديق الخشبية وإزالة الجوانب الخشبية وتوفير الماء والثلج والأسمنت لأعمال الحقن.</li>'
-            : '<li><strong>توريد جميع المواد اللازمة لتنفيذ نظام البلاطات لاحقة الشد في الموقع (وتشمل: الكابلات، الدكتات، الإكسسوارات، ومواد الحقن)</strong> مطابقة للمواصفات وبكميات كافية حسب الجدول الزمني.</li>';
-
-        const compOblig = isSupply
-            ? '<li>إعداد وتقديم المخططات التصميمية والتنفيذية للكابلات مع المذكرة الحسابية وتوريد جميع المواد (الكابلات، الدكتات، الإكسسوارات مع شهادات المنشأ، ومكينات الشد والحقن).</li>'
-            : '<li>تأمين العدد الكافي من اليد العاملة الفنية المتخصصة لتنفيذ جميع مراحل العمل (تركيب الدكتات، مد الكابلات، تركيب النهايات، الشد، القص، والحقن).</li>';
 
         const vatRows = hasVat
-            ? '<tr><td colspan="4"><strong>VAT 15%</strong></td><td><strong>' + vatAmt.toLocaleString() + '</strong></td></tr><tr><td colspan="4"><strong>Total After VAT</strong></td><td><strong>' + grand.toLocaleString() + '</strong></td></tr>'
-            : '';
+            ? '<tr><td colspan="4" style="padding:7px;"><strong>المجموع قبل الضريبة (Sub-Total)</strong></td><td style="padding:7px;"><strong>' + subTotal.toLocaleString() + '</strong></td></tr>' +
+              '<tr><td colspan="4" style="padding:7px;"><strong>ضريبة القيمة المضافة 15% (VAT)</strong></td><td style="padding:7px;"><strong>' + vatAmt.toLocaleString() + '</strong></td></tr>' +
+              '<tr style="background:#f8fafc;"><td colspan="4" style="padding:7px;"><strong>الإجمالي النهائي شامل الضريبة (Total After VAT)</strong></td><td style="padding:7px;"><strong>' + grand.toLocaleString() + '</strong></td></tr>'
+            : '<tr style="background:#f8fafc;"><td colspan="4" style="padding:7px;"><strong>الإجمالي النهائي (Total Price)</strong></td><td style="padding:7px;"><strong>' + subTotal.toLocaleString() + '</strong></td></tr>';
 
-        html = '<div contenteditable="true" style="line-height:1.7; font-size:13.5px; text-align:right;">' +
-            '<p><strong>مقدمة عرض السعر:</strong><br>يرغب الطرف الأول بتنفيذ بلاطات خرسانية لاحقة الشد بنظام أوروبي لمشروع <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong> متوافق مع مواصفات الكود السعودي، وحيث أن الطرف الثاني متخصص بهذه الأعمال واطلع على مخططاته، يُبدي استعداده لتنفيذ هذه الأعمال <strong>(' + (isSupply ? 'تصميم وتوريد المواد والإشراف والتنفيذ' : 'مصنعية فقط بدون توريد المواد وتوفير المعدات الفنية للشد والحقن والإشراف') + ')</strong>.</p>' +
-            '<p><strong>مواصفات ومعايير بلاطات – بوست تنشن – حسب المخططات التصميمية:</strong></p>' +
-            '<ol><li>معايير ومواصفات المشروع تتضمن الكود السعودي للخرسانة ويتم شد الأسلاك بنسبة 75% فقط من إجهاد الشد الأقصى.</li>' +
-            '<li>أحمال التصميم المأخوذة في الاعتبار كما هي محددة في المخططات المعتمدة.</li>' +
-            '<li>نسبة التسليح في بلاطات الشد اللاحق 55–65 كجم/م³ تشمل الأسقف فقط ويستثنى منها الدرج والبيمات.</li></ol>' +
-            '<p><strong>التزامات الطرف الأول (المالك):</strong></p>' +
-            '<ol><li>تقديم المخططات الإنشائية والتنفيذية المعتمدة لإتمام العمل وتوفير الكهرباء 380 فولت لجميع أدوار المبنى.</li>' +
-            '<li>توفير كرين أو رافعة لرفع المواد وتنفيذ أعمال الشدة الخشبية والمعدنية كاملة مع زيادة بمسطح الشدة لغرض شد الكابلات.</li>' + ownerOblig + '</ol>' +
-            '<p><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p>' +
-            '<ol>' + compOblig + '<li>أعمال الإشراف الفني وتسليم الأعمال للاستشاري والالتزام بالجدول الزمني المحدد.</li></ol>' +
+        html = '<div style="line-height:1.65; font-size:13.5px; text-align:right;">' +
+            '<p style="margin:6px 0;"><strong>مقدمة عرض السعر:</strong><br>يرغب الطرف الأول بتنفيذ بلاطات خرسانية لاحقة الشد بنظام أوروبي لمشروع <strong>' + proj + '</strong> في مدينة <strong>' + loc + '</strong> متوافق مع مواصفات الكود السعودي، وحيث أن الطرف الثاني (شركة مفازا الإنشائية للمقاولات) متخصص بهذه الأعمال واطلع على مخططاته، يُبدي استعداده لتنفيذ هذه الأعمال <strong>(' + (isSupply ? 'تصميم وتوريد المواد والإشراف والتنفيذ' : 'مصنعية فقط بدون توريد المواد وتوفير المعدات الفنية للشد والحقن والإشراف') + ')</strong>.</p>' +
+            '<p style="margin:10px 0 4px;"><strong>مواصفات ومعايير بلاطات – بوست تنشن – حسب المخططات التصميمية:</strong></p><ol style="margin:0 0 8px; padding-right:20px;">' + specsHtml + '</ol>' +
+            '<p style="margin:10px 0 4px;"><strong>التزامات الطرف الأول (المالك):</strong></p><ol style="margin:0 0 8px; padding-right:20px;">' + ownerHtml + '</ol>' +
+            '<p style="margin:10px 0 4px;"><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p><ol style="margin:0 0 8px; padding-right:20px;">' + compHtml + '</ol>' +
             '<div style="page-break-before: always; break-before: page; padding-top: 15px;">' +
-            '<p><strong>قيمة العقد:</strong> السعر <strong>' + rate + '</strong> ' + curr + ' للمتر المربع غير شامل ضريبة القيمة المضافة.</p>' +
-            '<table style="width:100%; border-collapse:collapse; margin:8px 0; text-align:center;" border="1">' +
-            '<thead style="background:#f1f5f9;"><tr><th>Floor</th><th>Part</th><th>Qty m²</th><th>Unit Rate (' + curr + '/m²)</th><th>Total Price (' + curr + ')</th></tr></thead>' +
-            '<tbody><tr><td>' + floor + '</td><td>' + part + '</td><td>' + qty.toLocaleString() + '</td><td>' + rate.toLocaleString() + '</td><td><strong>' + subTotal.toLocaleString() + '</strong></td></tr>' + vatRows + '</tbody></table>' +
-            '<p><strong>طريقة الدفع:</strong> 25% دفعة مقدمة عند توقيع العقد | 70% مستخلصات جارية حسب الأعمال في الموقع | 5% دفعة نهائية بعد صب خرسانة آخر بلاطة.</p></div></div>';
-    } else if (type === 'design_permit') {
+            '<p style="margin:0 0 8px; font-size:14px;"><strong>قيمة العقد:</strong> السعر الأساسي <strong>' + firstRate.toLocaleString() + '</strong> ' + curr + ' للمتر المربع ' + (hasVat ? 'وتُضاف ضريبة القيمة المضافة 15% أدناه' : 'غير شامل ضريبة القيمة المضافة') + ':</p>' +
+            '<table style="width:100%; border-collapse:collapse; margin:8px 0 15px; text-align:center; font-size:13px;" border="1">' +
+            '<thead style="background:#f1f5f9;"><tr><th style="padding:7px;">Floor</th><th style="padding:7px;">Part</th><th style="padding:7px;">Qty m²</th><th style="padding:7px;">Unit Rate (' + curr + '/m²)</th><th style="padding:7px;">Total Price (' + curr + ')</th></tr></thead>' +
+            '<tbody>' + rowsHtml + vatRows + '</tbody></table>' +
+            '<p style="margin:12px 0 4px;"><strong>طريقة الدفع المقترحة:</strong></p>' +
+            '<ul style="margin:0; padding-right:20px;">' +
+            '<li style="margin-bottom:4px;"><strong>' + pay1 + '%</strong> دفعة مقدمة عند توقيع العقد.</li>' +
+            '<li style="margin-bottom:4px;"><strong>' + pay2 + '%</strong> مستخلصات جارية حسب الأعمال المنفذة في الموقع.</li>' +
+            '<li style="margin-bottom:4px;"><strong>' + pay3 + '%</strong> دفعة نهائية بعد صب خرسانة آخر بلاطة.</li></ul></div></div>';
+    }
+ else if (type === 'design_permit') {
         const area = parseFloat(document.getElementById('desArea')?.value || 0);
         const days = parseFloat(document.getElementById('desDays')?.value || 60);
         const desFee = parseFloat(document.getElementById('desFee')?.value || 0);
