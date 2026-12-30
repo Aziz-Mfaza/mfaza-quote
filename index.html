@@ -831,6 +831,21 @@ function saveAndArchiveToSharePoint() {
                 }
             return;
             }
+                // إظهار جداول المقايسة تلقائياً بمجرد رفع ملف Excel في أي نموذج
+            const sumTable = document.getElementById('summaryTableEl');
+            const boqTable = document.getElementById('boqTable');
+            if (sumTable) sumTable.style.display = 'table';
+            if (boqTable) {
+                boqTable.style.display = 'table';
+                const boqPage = boqTable.closest('.page, .a4-page, div[id*="Page"], div[id*="boq"]');
+                if (boqPage && boqPage.id !== 'coverPageDiv') boqPage.style.display = '';
+            }
+            document.querySelectorAll('h1, h2, h3, h4, div, p, span').forEach(el => {
+            if (el.children.length === 0 && (el.textContent.includes('ملخص تكلفة المشروع') || el.textContent.includes('Bill of Quantities'))) {
+            el.style.display = '';
+            }
+            });
+
             const cItem = document.getElementById('mItem').value, cDesc = document.getElementById('mDesc').value;
             const cUnit = document.getElementById('mUnit').value, cQty = document.getElementById('mQty').value;
             const cPrice = document.getElementById('mPrice').value, cTotal = document.getElementById('mTotal').value;
@@ -957,28 +972,31 @@ function switchQuotationTemplate() {
     const exclBox = document.getElementById('outExclusions');
     const boqTerms = document.getElementById('inTerms');
     const isBoq = (type === 'boq');
+    const hasExcel = (typeof rowsData !== 'undefined' && rowsData.length > 0);
 
-    // 1. إخفاء جداول المقايسة والاستثناءات وصندوق الشروط الخاص بالإكسل
-    if (sumTable) sumTable.style.display = isBoq ? 'table' : 'none';
+    // 1. إظهار صندوق الشروط الخاص بالإكسل فقط في النموذج الأول
+    if (boqTerms && boqTerms.parentElement) {
+        boqTerms.parentElement.style.display = isBoq ? 'block' : 'none';
+    }
     if (exclTitle) exclTitle.style.display = isBoq ? 'block' : 'none';
     if (exclBox) exclBox.style.display = isBoq ? 'block' : 'none';
-    if (boqTerms && boqTerms.parentElement) boqTerms.parentElement.style.display = isBoq ? 'block' : 'none';
 
-    // 2. إخفاء صفحة BOQ بالكامل حتى لا تطبع كصفحة فارغة
+    // 2. إظهار ملخص التكلفة و BOQ في النموذج الأول دائماً، أو في أي نموذج آخر بشرط وجود ملف Excel مرفوع!
+    const showTables = (isBoq || hasExcel);
+    if (sumTable) sumTable.style.display = showTables ? 'table' : 'none';
     if (boqTable) {
-        boqTable.style.display = isBoq ? 'table' : 'none';
-        const boqPage = boqTable.closest('.page, .a4-page, div[id*="Page"]');
+        boqTable.style.display = showTables ? 'table' : 'none';
+        const boqPage = boqTable.closest('.page, .a4-page, div[id*="Page"], div[id*="boq"]');
         if (boqPage && boqPage.id !== 'coverPageDiv') {
-            boqPage.style.display = isBoq ? 'block' : 'none';
+            boqPage.style.display = showTables ? '' : 'none';
         }
     }
 
-    // 3. إخفاء عنوان "ملخص تكلفة المشروع" وعنوان "Bill of Quantities (BOQ)"
     document.querySelectorAll('h1, h2, h3, h4, div, p, span').forEach(el => {
         if (el.children.length === 0) {
             const txt = el.textContent.trim();
             if (txt.includes('ملخص تكلفة المشروع') || txt.includes('Bill of Quantities')) {
-                el.style.display = isBoq ? 'block' : 'none';
+                el.style.display = showTables ? '' : 'none';
             }
         }
     });
@@ -1046,6 +1064,7 @@ function switchQuotationTemplate() {
     }
     renderTemplateDoc();
 }
+
 
 function renderTemplateDoc() {
     const typeEl = document.getElementById('inTemplateType');
