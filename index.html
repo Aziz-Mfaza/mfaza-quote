@@ -1095,7 +1095,7 @@ function renderTemplateDoc() {
         const pay2 = document.getElementById('optPay2')?.value || 70;
         const pay3 = document.getElementById('optPay3')?.value || 5;
 
-        const formatList = (txt) => (txt || '').split('\n').filter(l => l.trim()).map(l => '<li style="margin-bottom:4px;">' + l.trim() + '</li>').join('');
+        const formatList = (txt) => (txt || '').split('\n').map(l => l.replace(/^[\s•\-\*]+/, '').trim()).filter(l => l).map(l => '<li style="margin-bottom:4px;">' + l + '</li>').join('');
         const specsHtml = formatList(document.getElementById('optSpecs')?.value);
         const ownerHtml = formatList(document.getElementById('optOwnerOblig')?.value);
         const compHtml = formatList(document.getElementById('optCompOblig')?.value);
