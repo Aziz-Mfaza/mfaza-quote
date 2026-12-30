@@ -995,6 +995,34 @@ function addPtRow(floor = "1", part = "1", qty = 1000, rate = 58) {
     container.appendChild(rowDiv);
     renderTemplateDoc();
 }
+function addDesignFeeRow(label = "أعمال الإشراف الهندسي", amount = 15000, note = "غير شامل ضريبة القيمة المضافة") {
+    const container = document.getElementById('desFeesContainer');
+    if (!container) return;
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'des-fee-item';
+    rowDiv.style.cssText = 'display:grid; grid-template-columns:1.5fr 1fr 1.3fr 26px; gap:4px; margin-bottom:5px; align-items:center;';
+    rowDiv.innerHTML = '<input type="text" class="des-label" value="' + label + '" oninput="renderTemplateDoc()" placeholder="البند" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="number" class="des-amt" value="' + amount + '" oninput="renderTemplateDoc()" placeholder="المبلغ" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="text" class="des-note" value="' + note + '" oninput="renderTemplateDoc()" placeholder="ملاحظة" style="width:100%; padding:3px; font-size:11px;">' +
+        '<button type="button" onclick="this.parentElement.remove(); renderTemplateDoc();" style="background:#ef4444; color:#fff; border:none; border-radius:4px; cursor:pointer; height:24px; font-weight:bold;">×</button>';
+    container.appendChild(rowDiv);
+    renderTemplateDoc();
+}
+
+function addCustomItemRow(desc = "بند أعمال إضافية حسب المواصفات", unit = "مقطوعية", qty = 1, rate = 10000) {
+    const container = document.getElementById('custItemsContainer');
+    if (!container) return;
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'cust-row-item';
+    rowDiv.style.cssText = 'display:grid; grid-template-columns:2fr 0.8fr 0.8fr 1fr 26px; gap:4px; margin-bottom:5px; align-items:center;';
+    rowDiv.innerHTML = '<input type="text" class="cust-desc" value="' + desc + '" oninput="renderTemplateDoc()" placeholder="بيان الأعمال" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="text" class="cust-unit" value="' + unit + '" oninput="renderTemplateDoc()" placeholder="الوحدة" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="number" class="cust-qty" value="' + qty + '" oninput="renderTemplateDoc()" placeholder="الكمية" style="width:100%; padding:3px; font-size:11px;">' +
+        '<input type="number" class="cust-rate" value="' + rate + '" oninput="renderTemplateDoc()" placeholder="السعر" style="width:100%; padding:3px; font-size:11px;">' +
+        '<button type="button" onclick="this.parentElement.remove(); renderTemplateDoc();" style="background:#ef4444; color:#fff; border:none; border-radius:4px; cursor:pointer; height:24px; font-weight:bold;">×</button>';
+    container.appendChild(rowDiv);
+    renderTemplateDoc();
+}
 
 function switchQuotationTemplate() {
     const type = document.getElementById('inTemplateType').value;
@@ -1098,17 +1126,38 @@ function switchQuotationTemplate() {
 
         addPtRow("3", "1", 10737, defaultRate);
         return;
-    } else if (type === 'design_permit') {
-        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
-            '<div><label style="font-size:11px;">مساحة الأرض (م²):</label><input type="number" id="desArea" value="1300" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">المدة (يوم عمل):</label><input type="number" id="desDays" value="60" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">أتعاب التصاميم والتربة:</label><input type="number" id="desFee" value="128000" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">أتعاب رخصة البناء:</label><input type="number" id="perFee" value="25000" oninput="renderTemplateDoc()"></div></div>';
+       } else if (type === 'design_permit') {
+        inputArea.innerHTML = '<div style="font-size:12px; display:flex; flex-direction:column; gap:8px;">' +
+            '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; background:#fff; padding:8px; border-radius:6px; border:1px solid #cbd5e1;">' +
+            '<div><label style="font-size:11px; font-weight:bold;">مساحة الأرض (م²):</label><input type="number" id="desArea" value="1300" oninput="renderTemplateDoc()" style="width:100%; padding:4px;"></div>' +
+            '<div><label style="font-size:11px; font-weight:bold;">المدة الزمنية (يوم عمل):</label><input type="number" id="desDays" value="60" oninput="renderTemplateDoc()" style="width:100%; padding:4px;"></div></div>' +
+            '<div><label style="font-weight:bold;">نطاق الأعمال (كل بند في سطر):</label>' +
+            '<textarea id="desScope" rows="5" onfocus="ensureInitialBullet(this)" onkeydown="handleBulletKey(event, this)" oninput="renderTemplateDoc()" style="width:100%; font-size:11.5px; line-height:1.6;">• أعمال التصميم المعماري\n• أعمال التصميم الإنشائي\n• أعمال التصميم الإلكتروميكانيك (MEP)\n• أعمال فحص التربة\n• إصدار رخصة بناء</textarea></div>' +
+            '<div style="background:#fff; padding:8px; border-radius:6px; border:1px solid #cbd5e1;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+            '<label style="font-weight:bold; color:#1e3a8a;">بنود الأتعاب والأسعار:</label>' +
+            '<button type="button" onclick="addDesignFeeRow()" style="background:#2563eb; color:#fff; border:none; border-radius:4px; padding:3px 8px; font-size:11px; cursor:pointer;">+ إضافة بند</button></div>' +
+            '<div id="desFeesContainer"></div></div></div>';
+
+        addDesignFeeRow("أعمال التصاميم وفحص التربة", 128000, "غير شامل قيمة الضريبة المضافة");
+        addDesignFeeRow("أعمال رخصة البناء", 25000, "غير شامل السداد الحكومي");
+        return;
     } else if (type === 'custom_general') {
-        inputArea.innerHTML = '<div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px;">' +
-            '<div><label style="font-size:11px;">بيان الأعمال:</label><input type="text" id="custDesc" value="أعمال تنفيذ وصيانة شاملة حسب المواصفات" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">الكمية:</label><input type="number" id="custQty" value="1" oninput="renderTemplateDoc()"></div>' +
-            '<div><label style="font-size:11px;">سعر الوحدة:</label><input type="number" id="custRate" value="50000" oninput="renderTemplateDoc()"></div></div>';
+        inputArea.innerHTML = '<div style="font-size:12px; display:flex; flex-direction:column; gap:8px;">' +
+            '<div><label style="font-weight:bold;">مقدمة ونطاق العمل:</label>' +
+            '<textarea id="custIntro" rows="2" oninput="renderTemplateDoc()" style="width:100%; font-size:11.5px;">تتقدم شركة مفازا الإنشائية للمقاولات بعرض السعر الخاص بالمشروع وفق الجدول والمواصفات الفنية المعتمدة أدناه:</textarea></div>' +
+            '<div style="background:#fff; padding:8px; border-radius:6px; border:1px solid #cbd5e1;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+            '<label style="font-weight:bold; color:#1e3a8a;">جدول البنود والكميات:</label>' +
+            '<button type="button" onclick="addCustomItemRow()" style="background:#2563eb; color:#fff; border:none; border-radius:4px; padding:3px 8px; font-size:11px; cursor:pointer;">+ إضافة بند</button></div>' +
+            '<div style="display:grid; grid-template-columns:2fr 0.8fr 0.8fr 1fr 26px; gap:4px; font-size:10px; font-weight:bold; color:#475569; margin-bottom:3px; text-align:center;">' +
+            '<span>بيان الأعمال</span><span>الوحدة</span><span>الكمية</span><span>السعر</span><span></span></div>' +
+            '<div id="custItemsContainer"></div></div>' +
+            '<div><label style="font-weight:bold;">الشروط والملاحظات العامة (كل بند في سطر):</label>' +
+            '<textarea id="custTerms" rows="4" onfocus="ensureInitialBullet(this)" onkeydown="handleBulletKey(event, this)" oninput="renderTemplateDoc()" style="width:100%; font-size:11.5px; line-height:1.6;">• مدة صلاحية عرض السعر 30 يوماً من تاريخه.\n• يلتزم الطرف الثاني بتنفيذ كافة الأعمال وفق أصول الصناعة والكود السعودي للبناء (SBC).\n• طريقة الدفع: 30% دفعة مقدمة عند التعميد، 60% دفعات مرحلية حسب الإنجاز، 10% عند التسليم النهائي.</textarea></div></div>';
+
+        addCustomItemRow("أعمال تنفيذ وصيانة شاملة حسب المواصفات والمخططات", "مقطوعية", 1, 50000);
+        return;
     }
 
     renderTemplateDoc();
@@ -1223,42 +1272,65 @@ function renderTemplateDoc() {
             '<li style="margin-bottom:4px;"><strong>' + pay1 + '%</strong> دفعة مقدمة عند توقيع العقد.</li>' +
             '<li style="margin-bottom:4px;"><strong>' + pay2 + '%</strong> مستخلصات جارية حسب الأعمال المنفذة في الموقع.</li>' +
             '<li style="margin-bottom:4px;"><strong>' + pay3 + '%</strong> دفعة نهائية بعد صب خرسانة آخر بلاطة.</li></ul></div></div>';
-    }
- else if (type === 'design_permit') {
+    } else if (type === 'design_permit') {
         const area = parseFloat(document.getElementById('desArea')?.value || 0);
         const days = parseFloat(document.getElementById('desDays')?.value || 60);
-        const desFee = parseFloat(document.getElementById('desFee')?.value || 0);
-        const perFee = parseFloat(document.getElementById('perFee')?.value || 0);
-        subTotal = desFee + perFee;
+        const formatBullets = (txt) => (txt || '').split('\n').map(l => l.replace(/^[\s•\-\*]+/, '').trim()).filter(l => l).map(l => '<li style="margin-bottom:6px;">' + l + '</li>').join('');
+        const scopeHtml = formatBullets(document.getElementById('desScope')?.value);
 
-        html = '<div contenteditable="true" style="line-height:1.9; font-size:14.5px; text-align:right;">' +
-            '<p><strong>الموقع:</strong> ' + loc + ' &nbsp;&nbsp;|&nbsp;&nbsp; <strong>مساحة الأرض:</strong> ' + area.toLocaleString() + ' متر مربع</p>' +
-            '<p><strong>نطاق الأعمال:</strong></p>' +
-            '<ul><li>أعمال التصميم المعماري</li><li>أعمال التصميم الإنشائي</li><li>أعمال التصميم الإلكتروميكانيك (MEP)</li><li>أعمال فحص التربة</li><li>إصدار رخصة بناء</li></ul>' +
-            '<p><strong>السعر:</strong></p>' +
-            '<ul><li>أعمال التصاميم وفحص التربة: <strong>' + desFee.toLocaleString() + '</strong> ' + curr + ' غير شامل قيمة الضريبة المضافة.</li>' +
-            '<li>أعمال رخصة البناء: <strong>' + perFee.toLocaleString() + '</strong> ' + curr + ' غير شامل السداد الحكومي.</li></ul>' +
-            '<p><strong>المدة الزمنية:</strong> ' + days + ' يوم عمل.</p></div>';
+        let feesHtml = '';
+        subTotal = 0;
+        document.querySelectorAll('.des-fee-item').forEach(row => {
+            const lbl = row.querySelector('.des-label')?.value || '';
+            const amt = parseFloat(row.querySelector('.des-amt')?.value || 0);
+            const note = row.querySelector('.des-note')?.value || '';
+            subTotal += amt;
+            feesHtml += '<li style="margin-bottom:6px;">' + lbl + ': <strong>' + amt.toLocaleString() + '</strong> ' + curr + (note ? ' (' + note + ')' : '') + '.</li>';
+        });
+
+        const totalLine = hasVat
+            ? '<p style="margin-top:12px;"><strong>إجمالي الأتعاب:</strong> ' + subTotal.toLocaleString() + ' ' + curr + ' + ضريبة القيمة المضافة 15% (' + (subTotal * 0.15).toLocaleString() + ' ' + curr + ') = <strong>' + (subTotal * 1.15).toLocaleString() + ' ' + curr + '</strong>.</p>'
+            : '<p style="margin-top:12px;"><strong>إجمالي الأتعاب:</strong> <strong>' + subTotal.toLocaleString() + '</strong> ' + curr + '.</p>';
+
+        html = '<div style="line-height:1.9; font-size:14.5px; text-align:right; padding:10px 5px;">' +
+            '<p style="margin:6px 0;"><strong>المشروع:</strong> ' + proj + ' &nbsp;&nbsp;|&nbsp;&nbsp; <strong>الموقع:</strong> ' + loc + ' &nbsp;&nbsp;|&nbsp;&nbsp; <strong>مساحة الأرض:</strong> ' + area.toLocaleString() + ' متر مربع</p>' +
+            '<p style="margin:14px 0 6px;"><strong>نطاق الأعمال:</strong></p><ul style="margin:0 0 10px; padding-right:22px;">' + scopeHtml + '</ul>' +
+            '<p style="margin:14px 0 6px;"><strong>السعر والأتعاب:</strong></p><ul style="margin:0 0 10px; padding-right:22px;">' + feesHtml + '</ul>' +
+            totalLine +
+            '<p style="margin:14px 0 6px;"><strong>المدة الزمنية:</strong> ' + days + ' يوم عمل.</p></div>';
     } else if (type === 'custom_general') {
-        const desc = document.getElementById('custDesc')?.value || "";
-        const qty = parseFloat(document.getElementById('custQty')?.value || 1);
-        const rate = parseFloat(document.getElementById('custRate')?.value || 0);
-        subTotal = qty * rate;
+        const introTxt = document.getElementById('custIntro')?.value || '';
+        const formatBullets = (txt) => (txt || '').split('\n').map(l => l.replace(/^[\s•\-\*]+/, '').trim()).filter(l => l).map(l => '<li style="margin-bottom:4px;">' + l + '</li>').join('');
+        const termsHtml = formatBullets(document.getElementById('custTerms')?.value);
+
+        let rowsHtml = '';
+        subTotal = 0;
+        document.querySelectorAll('.cust-row-item').forEach((row, idx) => {
+            const desc = row.querySelector('.cust-desc')?.value || '';
+            const unit = row.querySelector('.cust-unit')?.value || '';
+            const qty = parseFloat(row.querySelector('.cust-qty')?.value || 0);
+            const rate = parseFloat(row.querySelector('.cust-rate')?.value || 0);
+            const rowTot = qty * rate;
+            subTotal += rowTot;
+            rowsHtml += '<tr><td style="padding:7px;">' + (idx + 1) + '</td><td style="text-align:right; padding:7px;">' + desc + '</td><td style="padding:7px;">' + unit + '</td><td style="padding:7px;">' + qty.toLocaleString() + '</td><td style="padding:7px;">' + rate.toLocaleString() + '</td><td style="padding:7px;"><strong>' + rowTot.toLocaleString() + '</strong></td></tr>';
+        });
+
         const vatAmt = hasVat ? subTotal * 0.15 : 0;
         const grand = subTotal + vatAmt;
 
         const vatRows = hasVat
-            ? '<tr><td colspan="4"><strong>ضريبة القيمة المضافة 15%</strong></td><td><strong>' + vatAmt.toLocaleString() + '</strong></td></tr><tr><td colspan="4"><strong>الإجمالي النهائي شامل الضريبة</strong></td><td><strong>' + grand.toLocaleString() + '</strong></td></tr>'
-            : '';
+            ? '<tr><td colspan="5" style="padding:7px;"><strong>المجموع قبل الضريبة (Sub-Total)</strong></td><td style="padding:7px;"><strong>' + subTotal.toLocaleString() + '</strong></td></tr>' +
+              '<tr><td colspan="5" style="padding:7px;"><strong>ضريبة القيمة المضافة 15% (VAT)</strong></td><td style="padding:7px;"><strong>' + vatAmt.toLocaleString() + '</strong></td></tr>' +
+              '<tr style="background:#f8fafc;"><td colspan="5" style="padding:7px;"><strong>الإجمالي النهائي شامل الضريبة</strong></td><td style="padding:7px;"><strong>' + grand.toLocaleString() + '</strong></td></tr>'
+            : '<tr style="background:#f8fafc;"><td colspan="5" style="padding:7px;"><strong>الإجمالي النهائي (' + curr + ')</strong></td><td style="padding:7px;"><strong>' + subTotal.toLocaleString() + '</strong></td></tr>';
 
-        html = '<div contenteditable="true" style="line-height:1.8; font-size:14px; text-align:right;">' +
-            '<p><strong>مقدمة ونطاق العمل:</strong><br>تتقدم شركة مفازا الإنشائية للمقاولات بعرض السعر الخاص بمشروع <strong>' + proj + '</strong> في <strong>' + loc + '</strong> وفق الجدول والمواصفات المعتمدة أدناه:</p>' +
-            '<table style="width:100%; border-collapse:collapse; margin:8px 0; text-align:center;" border="1">' +
-            '<thead style="background:#f1f5f9;"><tr><th>م</th><th>بيان الأعمال والمواصفات</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي (' + curr + ')</th></tr></thead>' +
-            '<tbody><tr><td>1</td><td style="text-align:right; padding:6px;">' + desc + '</td><td>' + qty + '</td><td>' + rate.toLocaleString() + '</td><td><strong>' + subTotal.toLocaleString() + '</strong></td></tr>' + vatRows + '</tbody></table>' +
-            '<p><strong>ملاحظات وشروط عامة:</strong> مدة صلاحية العرض 30 يوماً من تاريخه، ويلتزم الطرف الثاني بتنفيذ كافة الأعمال وفق أصول الصناعة والكود السعودي للبناء.</p></div>';
+        html = '<div style="line-height:1.7; font-size:13.5px; text-align:right;">' +
+            '<p style="margin:6px 0;"><strong>مقدمة ونطاق العمل:</strong><br>' + introTxt + ' (مشروع: <strong>' + proj + '</strong> - <strong>' + loc + '</strong>)</p>' +
+            '<table style="width:100%; border-collapse:collapse; margin:12px 0; text-align:center; font-size:12.5px;" border="1">' +
+            '<thead style="background:#f1f5f9;"><tr><th style="padding:7px; width:35px;">م</th><th style="padding:7px;">بيان الأعمال والمواصفات</th><th style="padding:7px; width:65px;">الوحدة</th><th style="padding:7px; width:65px;">الكمية</th><th style="padding:7px; width:95px;">سعر الوحدة</th><th style="padding:7px; width:110px;">الإجمالي (' + curr + ')</th></tr></thead>' +
+            '<tbody>' + rowsHtml + vatRows + '</tbody></table>' +
+            '<p style="margin:12px 0 4px;"><strong>الشروط والملاحظات العامة:</strong></p><ul style="margin:0; padding-right:20px;">' + termsHtml + '</ul></div>';
     }
-
     targetArea.innerHTML = html;
     calculatedSubTotal = subTotal;
     calculatedGrandTotal = hasVat ? (subTotal * 1.15) : subTotal;
