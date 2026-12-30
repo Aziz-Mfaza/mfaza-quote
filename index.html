@@ -975,9 +975,9 @@ function switchQuotationTemplate() {
     const isBoq = (type === 'boq');
     const hasExcel = (typeof rowsData !== 'undefined' && rowsData.length > 0);
 
-    if (boqTerms && boqTerms.parentElement) {
-        boqTerms.parentElement.style.display = isBoq ? 'block' : 'none';
-    }
+    const termsBox = document.getElementById('boqTermsBox');
+    if (termsBox) termsBox.style.display = isBoq ? 'block' : 'none';
+
     if (exclTitle) exclTitle.style.display = isBoq ? 'block' : 'none';
     if (exclBox) exclBox.style.display = isBoq ? 'block' : 'none';
 
