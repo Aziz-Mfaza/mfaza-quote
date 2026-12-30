@@ -1081,7 +1081,7 @@ function renderTemplateDoc() {
     let html = "";
     let subTotal = 0;
 
-          if (type === 'options_sqm') {
+    if (type === 'options_sqm') {
         const area = parseFloat(document.getElementById('optArea')?.value || 1);
         const pay1 = document.getElementById('optPay1')?.value || 25;
         const pay2 = document.getElementById('optPay2')?.value || 70;
@@ -1113,7 +1113,6 @@ function renderTemplateDoc() {
             '<p style="margin:10px 0 4px;"><strong>المواصفات والمعايير الفنية العامة (حسب المخططات التصميمية):</strong></p><ul style="margin:0 0 8px; padding-right:20px;">' + specsHtml + '</ul>' +
             '<p style="margin:10px 0 4px;"><strong>التزامات الطرف الأول (المالك):</strong></p><ul style="margin:0 0 8px; padding-right:20px;">' + ownerHtml + '</ul>' +
             '<p style="margin:10px 0 4px;"><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p><ul style="margin:0 0 8px; padding-right:20px;">' + compHtml + '</ul>' +
-            
             '<div style="page-break-before: always; break-before: page; padding-top: 15px;">' +
             '<p style="margin:0 0 8px; font-size:14.5px;"><strong>قيمة العقد (' + (hasVat ? 'شاملة' : 'غير شاملة') + ' ضريبة القيمة المضافة 15%):</strong></p>' +
             '<table style="width:100%; border-collapse:collapse; margin:8px 0 15px; text-align:center; font-size:13px;" border="1">' +
@@ -1126,7 +1125,6 @@ function renderTemplateDoc() {
             '<li style="margin-bottom:4px;"><strong>' + pay3 + '%</strong> دفعة نهائية تُصرف عند التسليم الابتدائي للمشروع واستلام شهادة الإنجاز.</li>' +
             '</ul></div></div>';
     }
-
     else if (type === 'pt_supply' || type === 'pt_labor') {
         const floor = document.getElementById('ptFloor')?.value || "1";
         const part = document.getElementById('ptPart')?.value || "1";
@@ -1160,11 +1158,12 @@ function renderTemplateDoc() {
             '<li>توفير كرين أو رافعة لرفع المواد وتنفيذ أعمال الشدة الخشبية والمعدنية كاملة مع زيادة بمسطح الشدة لغرض شد الكابلات.</li>' + ownerOblig + '</ol>' +
             '<p><strong>التزامات الطرف الثاني (شركة مفازا الإنشائية للمقاولات):</strong></p>' +
             '<ol>' + compOblig + '<li>أعمال الإشراف الفني وتسليم الأعمال للاستشاري والالتزام بالجدول الزمني المحدد.</li></ol>' +
+            '<div style="page-break-before: always; break-before: page; padding-top: 15px;">' +
             '<p><strong>قيمة العقد:</strong> السعر <strong>' + rate + '</strong> ' + curr + ' للمتر المربع غير شامل ضريبة القيمة المضافة.</p>' +
             '<table style="width:100%; border-collapse:collapse; margin:8px 0; text-align:center;" border="1">' +
             '<thead style="background:#f1f5f9;"><tr><th>Floor</th><th>Part</th><th>Qty m²</th><th>Unit Rate (' + curr + '/m²)</th><th>Total Price (' + curr + ')</th></tr></thead>' +
             '<tbody><tr><td>' + floor + '</td><td>' + part + '</td><td>' + qty.toLocaleString() + '</td><td>' + rate.toLocaleString() + '</td><td><strong>' + subTotal.toLocaleString() + '</strong></td></tr>' + vatRows + '</tbody></table>' +
-            '<p><strong>طريقة الدفع:</strong> 25% دفعة مقدمة عند توقيع العقد | 70% مستخلصات جارية حسب الأعمال في الموقع | 5% دفعة نهائية بعد صب خرسانة آخر بلاطة.</p></div>';
+            '<p><strong>طريقة الدفع:</strong> 25% دفعة مقدمة عند توقيع العقد | 70% مستخلصات جارية حسب الأعمال في الموقع | 5% دفعة نهائية بعد صب خرسانة آخر بلاطة.</p></div></div>';
     } else if (type === 'design_permit') {
         const area = parseFloat(document.getElementById('desArea')?.value || 0);
         const days = parseFloat(document.getElementById('desDays')?.value || 60);
@@ -1172,7 +1171,7 @@ function renderTemplateDoc() {
         const perFee = parseFloat(document.getElementById('perFee')?.value || 0);
         subTotal = desFee + perFee;
 
-        html = '<div contenteditable="true" style="line-height:1.8; font-size:14px; text-align:right;">' +
+        html = '<div contenteditable="true" style="line-height:1.9; font-size:14.5px; text-align:right;">' +
             '<p><strong>الموقع:</strong> ' + loc + ' &nbsp;&nbsp;|&nbsp;&nbsp; <strong>مساحة الأرض:</strong> ' + area.toLocaleString() + ' متر مربع</p>' +
             '<p><strong>نطاق الأعمال:</strong></p>' +
             '<ul><li>أعمال التصميم المعماري</li><li>أعمال التصميم الإنشائي</li><li>أعمال التصميم الإلكتروميكانيك (MEP)</li><li>أعمال فحص التربة</li><li>إصدار رخصة بناء</li></ul>' +
